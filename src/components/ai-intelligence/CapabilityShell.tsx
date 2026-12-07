@@ -19,6 +19,7 @@ export function CapabilityShell({ slug, children }: { slug: string; children?: R
   const { go, openView } = useConsoleNav();
   const capability = getCapabilityBySlug(slug);
   if (!capability) return null;
+  const label = capability.displayName ?? capability.name;
 
   return (
     <div className="aii-page">
@@ -26,7 +27,7 @@ export function CapabilityShell({ slug, children }: { slug: string; children?: R
 
       <header className="aii-head">
         <div style={{ minWidth: 0 }}>
-          <h1 className="aii-title">{capability.name}</h1>
+          <h1 className="aii-title">{label}</h1>
           <p className="aii-lead">{capability.purpose}</p>
         </div>
         <StatusChip status={capability.status} />
@@ -38,7 +39,7 @@ export function CapabilityShell({ slug, children }: { slug: string; children?: R
       {capability.openView && (
         <div>
           <Button variant="secondary" onClick={() => openView(capability.openView!)}>
-            Open {capability.name}
+            Open {label}
             <ArrowUpRight size={16} aria-hidden="true" />
           </Button>
         </div>
@@ -46,7 +47,7 @@ export function CapabilityShell({ slug, children }: { slug: string; children?: R
 
       {/* Live records lead — what the capability holds for this organisation is
           what an administrator opened the screen for. */}
-      <CapabilityLiveData slug={capability.slug} name={capability.name} />
+      <CapabilityLiveData slug={capability.slug} name={label} />
 
       {children}
     </div>

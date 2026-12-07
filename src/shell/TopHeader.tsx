@@ -242,7 +242,7 @@ function UserMenu({
                     className="s-usermenu-item s-usermenu-subitem"
                     onClick={() => { setOpen(false); onOpenAiConsole(capabilityRoute(capability)); }}
                   >
-                    <span>{capability.name}</span>
+                    <span>{capability.displayName ?? capability.name}</span>
                     {capability.status !== 'live' && (
                       <span className="s-usermenu-tag">{capability.status === 'in-progress' ? 'WIP' : 'Soon'}</span>
                     )}

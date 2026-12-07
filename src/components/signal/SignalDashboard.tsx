@@ -16,6 +16,7 @@ import { Activity, AlertTriangle, ChevronRight, Clock3, FileSearch, Radio, Refre
 import { api } from '../../api/signal';
 import type { View } from '../../App';
 import { HeaderActions, PageHeader } from '../../ui';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import './SignalDashboard.css';
 import { CHART_PALETTE, SEVERITY_COLOR, STATUS_COLOR } from '../../ui/palette';
 import { operationsApi } from '../../api/operations';
@@ -393,7 +394,7 @@ const PAGE_SIZE = 25;
  */
 const SIGNAL_FETCH_LIMIT = 5000;
 
-export default function SignalDashboard({ tenantId, onNavigate, onExploreInGraph, onOpenChain }: { tenantId: string; onNavigate?: (view: View) => void; onExploreInGraph?: (label: string, id: string) => void; onOpenChain?: (signalId: string) => void }) {
+export default function SignalDashboard({ tenantId, onNavigate, onExploreInGraph, onExploreModuleInGraph, onOpenChain }: { tenantId: string; onNavigate?: (view: View) => void; onExploreInGraph?: (label: string, id: string) => void; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void; onOpenChain?: (signalId: string) => void }) {
   const [signals, setSignals] = useState<Signal[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [severityFilter, setSeverityFilter] = useState('');
@@ -569,6 +570,7 @@ export default function SignalDashboard({ tenantId, onNavigate, onExploreInGraph
               <RefreshCw size={15} aria-hidden="true" />
               {refreshing ? 'Refreshing' : 'Refresh'}
             </button>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
           </HeaderActions>
         )}
       />

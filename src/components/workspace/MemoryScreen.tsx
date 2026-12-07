@@ -147,6 +147,7 @@ export default function MemoryScreen({
           <ErrorState message={detailError} onRetry={() => setOpenId(openId)} />
         ) : detail ? (
           <MemoryDetail
+            tenantId={tenantId}
             memory={detail}
             actions={{
               onDecision: onNavigate ? () => onNavigate('decisionintel') : undefined,

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Archive, Clock3, Layers3, Plus, Target } from 'lucide-react';
 import { HeaderActions, PageHeader } from '../../ui';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import type { Organization } from '../../App';
 import CapabilityList from './CapabilityList';
 import CapabilityCreate from './CapabilityCreate';
@@ -47,7 +48,7 @@ export interface Capability {
   attitude: any;
 }
 
-export default function CapabilityApp({ organization, onBack }: { organization: Organization; onBack: () => void }) {
+export default function CapabilityApp({ organization, onBack, onExploreModuleInGraph }: { organization: Organization; onBack: () => void; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void }) {
   const [view, setView] = useState<CapabilityView>('list');
   const [selected, setSelected] = useState<Capability | null>(null);
   const [capabilities, setCapabilities] = useState<Capability[]>([]);
@@ -114,6 +115,7 @@ export default function CapabilityApp({ organization, onBack }: { organization: 
             <button type="button" className="u-btn u-btn-primary" onClick={() => navigate('create')}>
               <Plus size={15} aria-hidden="true" /> New Capability
             </button>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
           </HeaderActions>
         ) : selected ? (
           <HeaderActions>

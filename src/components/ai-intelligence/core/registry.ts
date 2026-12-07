@@ -70,6 +70,15 @@ export interface AiCapability {
   slug: string
   /** The menu label, exactly as it reads in the header. */
   name: string
+  /**
+   * HP BRAIN: overrides `name` for display only, when this product's own
+   * framing of a capability needs a more specific label than the shared
+   * one `name` carries across all three products (see this file's header
+   * docblock — `name` itself must stay identical everywhere, permanently).
+   * Every render site reads `displayName ?? name`; `id`/`slug` are
+   * unaffected, so this never touches what a screen or test matches on.
+   */
+  displayName?: string
   /** What the capability is for. One sentence, sentence case. */
   purpose: string
   /** Why it has to be one shared service instead of three implementations. */
@@ -410,6 +419,10 @@ export const AI_CAPABILITIES: readonly AiCapability[] = [
     id: 'ai.knowledge-graph',
     slug: 'knowledge-graph',
     name: 'Knowledge Graph',
+    // Phase 1 KG/CG: this console page is HP Brain's org-wide capability
+    // list, so "Centralized" is this product's own framing of this one
+    // entry — see displayName's docblock for why `name` itself is untouched.
+    displayName: 'Centralized Knowledge Graph',
     purpose: 'The shared evidence store every recommendation and explanation is drawn from.',
     whyCentral:
       'This is the substrate the other capabilities stand on. A person’s learning evidence, their capability record and their signals describe one person; kept apart they describe three.',

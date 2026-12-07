@@ -14,6 +14,7 @@ import {
   type DepartmentMetrics, type DepartmentScore, type DepartmentSupport,
 } from './departmentScore';
 import { DepartmentScoreRing } from './DepartmentScoreRing';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 
 interface Props {
   organization: Organization;
@@ -24,6 +25,8 @@ interface Props {
   onCreate: () => void;
   onRefresh: () => Promise<void> | void;
   onBack: () => void;
+  /** Phase 4 Decentralized Knowledge Graph. */
+  onExploreModuleInGraph?: () => void;
 }
 
 /**
@@ -133,7 +136,7 @@ function personLabel(person: { id: string; displayName?: string | null; firstNam
  * into the markup — so the leadership line read "Head assigned / 4417". It now
  * resolves against the people list that this screen already loads.
  */
-export default function DepartmentList({ organization, departments, loading, onSelect, onOpenPeople, onCreate, onRefresh, onBack }: Props) {
+export default function DepartmentList({ organization, departments, loading, onSelect, onOpenPeople, onCreate, onRefresh, onBack, onExploreModuleInGraph }: Props) {
   const [summary, setSummary] = useState<FoundationSummary | null>(null);
   const [headNames, setHeadNames] = useState<Record<string, string>>({});
   const [twins, setTwins] = useState<Record<string, DepartmentTwin>>({});
@@ -522,6 +525,7 @@ export default function DepartmentList({ organization, departments, loading, onS
               <RefreshCw size={15} aria-hidden="true" />
               {refreshing || enrichmentLoading ? 'Refreshing' : 'Refresh'}
             </button>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
           </HeaderActions>
         )}
       />

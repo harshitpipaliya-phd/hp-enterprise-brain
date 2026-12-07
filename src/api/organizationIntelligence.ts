@@ -563,4 +563,13 @@ export const organizationIntelligenceApi = {
   /** What the intelligence is computed from — the audit surface. */
   getProfile: (tenantId: string, fresh?: boolean) =>
     request(`${base(tenantId)}/profile${query(fresh)}`),
+
+  /**
+   * Phase 8 — OrganizationIntelligenceController::graphBriefing(). Genuinely
+   * graph-grounded (reads GraphQueryPort::summary()/overview()), unlike the
+   * plain-AI interpretation above. Found by this project's own KG/CG/RAG
+   * status audit as a built, tested endpoint with zero frontend callers.
+   * Billed, so called only on an explicit click.
+   */
+  getGraphBriefing: (tenantId: string) => request(`${base(tenantId)}/graph-briefing`),
 };

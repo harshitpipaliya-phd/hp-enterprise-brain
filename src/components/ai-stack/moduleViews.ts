@@ -30,3 +30,36 @@ export const AI_STACK_VIEWS: Readonly<Record<string, { key: string; label: strin
   tasks: { key: 'tasks', label: 'Task Orchestrator' },
   policies: { key: 'policies', label: 'Policy Management' },
 };
+
+/**
+ * Phase 1 KG/CG — which HP Brain screens also carry a Decentralized
+ * Knowledge Graph toggle, beside (not instead of) their AI Stack toggle.
+ *
+ * A SEPARATE MAP FROM AI_STACK_VIEWS, DELIBERATELY. The `graph` module
+ * descriptor above configures AI Stack governance (report sources, policy
+ * copy, agent bindings) for Graph Explorer as a HOST SCREEN — a different
+ * question from "show a capabilities-scoped graph browser here too". A
+ * screen can therefore appear in one map, both, or neither.
+ *
+ * STARTED ON School Capabilities (Enterprise Brain's requirements name it
+ * explicitly), EXTENDED HERE to every other screen whose scope already has
+ * a real GraphVocabulary label behind it — Departments (Department),
+ * People (Person), Signals (Signal), Evidence (Evidence) and Decision
+ * Intelligence (Decision) — so each shows real, non-fabricated data with
+ * no new backend work, the same pattern Capabilities already proved.
+ * DELIBERATELY NOT YET EXTENDED to the other eleven AI Stack views
+ * (Deliberation, Intelligence Workspace, Execution Center, Organizational
+ * Knowledge, Graph Explorer itself, KASBA Explorer, Knowledge Library,
+ * Memory, ESO Library, Agent Monitor, Task Orchestrator, Policy
+ * Management): none of those keys is a GraphVocabulary label today, and a
+ * graph toggle with nothing truthful to show would be the fabricated-empty-
+ * state this feature exists to avoid.
+ */
+export const AI_STACK_GRAPH_VIEWS: Readonly<Record<string, { key: string; label: string }>> = {
+  departments: { key: 'departments', label: 'Decentralized Knowledge Graph' },
+  people: { key: 'people', label: 'Decentralized Knowledge Graph' },
+  capabilities: { key: 'capabilities', label: 'Decentralized Knowledge Graph' },
+  signals: { key: 'signals', label: 'Decentralized Knowledge Graph' },
+  evidence: { key: 'evidence', label: 'Decentralized Knowledge Graph' },
+  decisionintel: { key: 'decision_analytics', label: 'Decentralized Knowledge Graph' },
+};
