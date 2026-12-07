@@ -273,6 +273,7 @@ describe('sidebar', () => {
       'AI Assistant',
       'Global Search',
       'ESO Library',
+      'Person Profile (Cross-Product)',
     ]);
   });
 
