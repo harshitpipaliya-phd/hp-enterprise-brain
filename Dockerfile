@@ -5,6 +5,8 @@ COPY contracts ./contracts
 COPY web ./web
 RUN npm install
 RUN npm run generate
+ARG VITE_API_URL
+ENV VITE_API_URL=$VITE_API_URL
 RUN cd web && npm run build
 
 FROM node:20-slim AS runtime
