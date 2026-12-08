@@ -330,6 +330,62 @@
   .gx-dq__hint { display: none; }
 }
 
+/* --------------------------------------------- Phase 3: source + path --- */
+
+/* Which store answered this read — always visible, next to the description. */
+.gx-source-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--content-secondary);
+  white-space: nowrap;
+}
+
+.gx-path {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+  padding: 5px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+}
+
+.gx-path__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--content-secondary);
+}
+
+.gx-path__title svg { color: var(--chart-1); flex: 0 0 auto; }
+
+.gx-path__cancel {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--content-tertiary);
+  cursor: pointer;
+}
+
+.gx-path__cancel:hover { background: var(--surface-card); color: var(--content-primary); }
+
 /* ----------------------------------------------------------------- stage --- */
 
 .gx-stage {
@@ -420,10 +476,9 @@
 
 /* ----------------------------------------------------------------- edges --- */
 
-/* Edges are <path> elements — a straight chord in the radial view, a cubic in
-   the flow view. The old rules here selected `line`, which nothing has rendered
-   since the connectors became curves, so every edge fell back to the SVG
-   default of a 1px black stroke with no dimming at all. */
+/* Edges are <path> elements — a cubic curve, flow view only. GraphOrbCanvas
+   (the radial "Graph View") draws its own edges with inline attributes and
+   never reads these rules. */
 
 .gx-edge path {
   stroke: var(--content-tertiary);
@@ -462,13 +517,6 @@
 .gx-node { cursor: pointer; }
 .gx-node:focus { outline: none; }
 
-.gx-node__body {
-  stroke-width: 1.75;
-  transition: fill-opacity var(--dur-tap, .12s) var(--ease-out, ease);
-}
-
-.gx-node--root .gx-node__body { stroke-width: 2.5; }
-.gx-node--hover .gx-node__body { fill-opacity: 1; }
 .gx-node--dim { opacity: .22; }
 
 /* ------------------------------------------------------- nodes: flow cards --- */
@@ -571,26 +619,6 @@
   stroke-width: 3;
 }
 
-.gx-node__halo {
-  fill: none;
-  stroke: var(--accent-intelligence);
-  stroke-width: 2;
-  opacity: .85;
-}
-
-.gx-node:focus-visible .gx-node__body {
-  stroke: var(--focus-ring);
-  stroke-width: 3;
-}
-
-.gx-node__count {
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 700;
-  fill: var(--content-primary);
-  pointer-events: none;
-}
-
 .gx-node__label {
   font-family: var(--sans);
   font-size: 10.5px;
@@ -616,6 +644,327 @@
 .gx-node__pip--busy { animation: gx-pulse 1s ease-in-out infinite; }
 
 @keyframes gx-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+/* --------------------------------------------- GraphOrbCanvas (Graph View) --- */
+
+/*
+ * THE GLOWING-ORB CANVAS — GraphOrbCanvas.tsx, matching the reference
+ * Knowledge Graph the user pointed at (K-12 LMS+PAL's own GraphBubbleCanvas):
+ * a physics-driven node-link picture, not the flow view's still deterministic
+ * one above. Its own stage, toolbar, tooltip and Categories drawer; the flow
+ * (Intelligence Flow) view's cards and CSS above are untouched by anything
+ * below.
+ */
+
+/* The orb's glow halo — a blurred disc of the node's own colour sitting
+   behind the gradient sphere. This is the one piece that actually reads as
+   "glowing" rather than as a coloured dot with a shadow. */
+.gx-orb__glow { transition: opacity 220ms ease; }
+
+@keyframes gx-orb-pulse {
+  0%, 100% { opacity: .3; transform: scale(1); }
+  50% { opacity: .1; transform: scale(1.12); }
+}
+
+.gx-orb__glow--pulse {
+  animation: gx-orb-pulse 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gx-orb__body { transition: stroke-width 220ms ease; }
+
+/* The specular highlight that makes a flat gradient read as a glossy
+   sphere. A literal white at low opacity — a highlight is a property of
+   light on a surface, not of this app's theme, so it stays white whether
+   the node underneath it is amber or violet, light theme or dark. */
+.gx-orb__sheen {
+  fill: #fff;
+  opacity: .22;
+  pointer-events: none;
+}
+
+.gx-orb__text {
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 700;
+  fill: #fff;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.gx-orb__title {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
+  fill: #fff;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.gx-orb__kicker {
+  font-family: var(--sans);
+  font-size: 10px;
+  fill: rgba(255, 255, 255, .85);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.gx-orb__badge-bg {
+  fill: #fff;
+  stroke-width: 2;
+}
+
+.gx-orb__badge-bg--busy { animation: gx-pulse 1s ease-in-out infinite; }
+
+.gx-orb__badge-text {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+/* The small dot that marks a node the reader has dragged and pinned in place. */
+.gx-orb__pin {
+  fill: #fff;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------- orb edges --- */
+
+/*
+ * A gentle curved, dashed line — never an arrowhead, matching the reference
+ * — animated so it reads as a live relationship rather than a static
+ * diagram connector. GraphOrbCanvas.tsx sets colour, width and the animation
+ * itself inline (every edge's own speed differs by how "hot" it is), so this
+ * keyframe is all this stylesheet owns.
+ */
+@keyframes gx-edge-flow { to { stroke-dashoffset: -11px; } }
+
+/* The stage GraphOrbCanvas renders into — a plain div it sizes itself via
+   its own ResizeObserver-free bounding-box reads, so unlike .gx-canvas this
+   owns no SVG layout quirks; it only needs to BE sized and clipped. */
+.gx-orbstage {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+}
+
+.gx-orbstage--full {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  height: 100vh;
+  width: 100vw;
+  border-radius: 0;
+}
+
+.gx-orbstage__svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  cursor: grab;
+}
+
+.gx-orbstage__svg:active { cursor: grabbing; }
+
+/* ----------------------------------------------------------- orb toolbar --- */
+
+.gx-orbbar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gx-orbbar__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.gx-orbbar__search svg {
+  position: absolute;
+  left: 10px;
+  color: var(--content-tertiary);
+  pointer-events: none;
+}
+
+.gx-orbbar__input {
+  height: 36px;
+  width: 224px;
+  padding: 0 12px 0 32px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  font-family: var(--sans);
+  font-size: 13px;
+  backdrop-filter: blur(6px);
+}
+
+.gx-orbbar__spacer { flex: 1 1 auto; }
+
+.gx-orbbar__pill,
+.gx-orbbar__icon {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  font-family: var(--sans);
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: opacity var(--dur-tap, .12s) var(--ease-out, ease);
+}
+
+.gx-orbbar__pill:hover,
+.gx-orbbar__icon:hover { opacity: .85; }
+
+.gx-orbbar__pill:disabled,
+.gx-orbbar__icon:disabled { cursor: default; opacity: .5; }
+
+.gx-orbbar__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.gx-orbbar__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  width: 36px;
+  flex: 0 0 auto;
+}
+
+/* --------------------------------------------------------- orb tooltip --- */
+
+.gx-orbtip {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 280px;
+  padding: 9px 12px;
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--sans);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.gx-orbtip strong { font-size: 13px; }
+
+/* -------------------------------------------------------- orb categories --- */
+
+.gx-orbcats {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.gx-orbcats__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.gx-orbcats__badge {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.gx-orbcats__panel {
+  width: 240px;
+  max-height: 280px;
+  padding: 10px;
+  border: 1px solid;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(6px);
+}
+
+.gx-orbcats__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.gx-orbcats__head button { border: 0; background: transparent; cursor: pointer; }
+
+.gx-orbcats__list { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; max-height: 200px; overflow-y: auto; }
+
+.gx-orbcats__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gx-orbcats__dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+.gx-orbcats__label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gx-orbcats__count { font-family: var(--mono); font-size: 11px; font-weight: 700; }
+
+.gx-orbcats__reset {
+  margin-top: 8px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--content-link);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 /* ---------------------------------------------------------- zoom/tooltip --- */
 
@@ -954,6 +1303,18 @@
 .gx-legend__item { display: inline-flex; align-items: center; gap: 7px; }
 .gx-legend__item--muted { color: var(--content-tertiary); }
 .gx-legend__dot { width: 9px; height: 9px; border-radius: 50%; }
+
+/* The on-screen count per label — "Person 374". */
+.gx-legend__count {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--content-tertiary);
+}
 
 .gx-legend__dot--group {
   background: transparent;

@@ -46,6 +46,7 @@ export default function DepartmentApp({
   onBack,
   onOpenPeople,
   onExploreInGraph,
+  onExploreModuleInGraph,
   onNavigate,
   onObjectChange,
   onOpenChain,
@@ -55,6 +56,8 @@ export default function DepartmentApp({
   onBack: () => void;
   onOpenPeople?: (departmentId: string) => void;
   onExploreInGraph?: (label: string, id: string) => void;
+  /** Phase 4 Decentralized Knowledge Graph — "View module graph" on the list screen. */
+  onExploreModuleInGraph?: () => void;
   /**
    * Which object this screen is currently showing, for the AI Assistant.
    *
@@ -214,6 +217,7 @@ export default function DepartmentApp({
           onCreate={() => navigate('create')}
           onRefresh={load}
           onBack={onBack}
+          onExploreModuleInGraph={onExploreModuleInGraph}
         />
       )}
       {view === 'intelligence' && selected && viewingPersonId && (

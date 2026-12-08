@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GraphEdge, GraphNode } from './graphTypes';
-import { FAMILY_COLOR, nodeRadius } from './graphTypes';
+import { FAMILY_COLOR } from './graphTypes';
 import type { LayoutMode } from './layout';
 import { CARD_H, CARD_W, computeLayout, flowThrough, layoutBounds } from './layout';
 
@@ -24,6 +24,17 @@ import { CARD_H, CARD_W, computeLayout, flowThrough, layoutBounds } from './layo
  * many rows are behind it in one glance, which is the whole reason this screen
  * exists. Circles are kept for the radial view, where a ring of cards would not
  * fit.
+ *
+ * THIS FILE NOW DRAWS ONLY THE FLOW (Intelligence Flow) VIEW. The radial
+ * view moved out entirely to GraphOrbCanvas.tsx — a physics-driven, glowing
+ * orb canvas matching the reference Knowledge Graph the user pointed at
+ * (K-12 LMS+PAL's own `GraphBubbleCanvas`): continuous force simulation
+ * rather than this file's still, deterministic positions; a click re-centres
+ * the view and dims everything outside that node's own direct neighbours,
+ * rather than lighting the whole root-to-node chain. The two pictures are
+ * different enough — live physics vs. a still tree, ego-network focus vs.
+ * path highlighting — that forcing them through one component was going to
+ * cost more than two small, honest ones.
  *
  * PATH HIGHLIGHTING IS THE POINT OF THE SCREEN. Hovering or selecting a node
  * lights the chain from the organization down to it and mutes everything else.
@@ -167,8 +178,6 @@ export function GraphCanvas({
     () => computeLayout(nodes, edges, { mode, width: size.width, height: size.height, rootKey, pinned }),
     [nodes, edges, mode, size.width, size.height, rootKey, pinned],
   );
-
-  const isFlow = mode === 'hierarchy';
 
   /* ------------------------------------------------------ path highlight */
 
@@ -440,7 +449,7 @@ export function GraphCanvas({
   }, [hovered, parents, edges]);
 
   return (
-    <div className={`gx-canvas${isFlow ? ' gx-canvas--flow' : ''}`} ref={hostRef}>
+    <div className="gx-canvas gx-canvas--flow" ref={hostRef}>
       <svg
         ref={svgRef}
         className="gx-svg"
@@ -477,9 +486,7 @@ export function GraphCanvas({
               const dimmed = dimmedKeys.has(edge.from) || dimmedKeys.has(edge.to)
                 || (!!focusKey && !onPath);
 
-              const { path, midX, midY } = isFlow
-                ? flowLink(a, b)
-                : straightLink(a, b);
+              const { path, midX, midY } = flowLink(a, b);
 
               return (
                 <g
@@ -557,23 +564,19 @@ export function GraphCanvas({
                     }
                   }}
                 >
-                  {isFlow
-                    ? (
-                      <NodeCard
-                        node={node}
-                        colour={colour}
-                        selected={selected}
-                        showLabels={showLabels}
-                        displayTitle={shownTitle}
-                      />
-                    )
-                    : <NodeDot node={node} colour={colour} selected={selected} showLabels={showLabels} />}
+                  <NodeCard
+                    node={node}
+                    colour={colour}
+                    selected={selected}
+                    showLabels={showLabels}
+                    displayTitle={shownTitle}
+                  />
 
                   {node.expandable && (
                     <circle
                       className={`gx-node__pip${expanded ? ' gx-node__pip--open' : ''}${busy ? ' gx-node__pip--busy' : ''}`}
-                      cx={isFlow ? CARD_W / 2 - 10 : nodeRadius(node) * 0.72}
-                      cy={isFlow ? -CARD_H / 2 + 10 : -nodeRadius(node) * 0.72}
+                      cx={CARD_W / 2 - 10}
+                      cy={-CARD_H / 2 + 10}
                       r={4.5}
                     />
                   )}
@@ -655,40 +658,6 @@ function NodeCard({
   );
 }
 
-/** The radial view's node: the original circle, unchanged in meaning. */
-function NodeDot({
-  node, colour, selected, showLabels,
-}: { node: GraphNode; colour: string; selected: boolean; showLabels: boolean }) {
-  const r = nodeRadius(node);
-
-  return (
-    <>
-      {selected && <circle className="gx-node__halo" r={r + 9} />}
-
-      <circle
-        className="gx-node__body"
-        r={r}
-        fill={colour}
-        // A group is an aggregate and is drawn as one: hollow, with a dashed
-        // rim, so it can never be read as a single record.
-        fillOpacity={node.kind === 'group' ? 0.16 : 0.9}
-        stroke={colour}
-        strokeDasharray={node.kind === 'group' ? '5 4' : undefined}
-      />
-
-      {node.kind === 'group' && node.count !== null && node.count !== undefined && (
-        <text className="gx-node__count" textAnchor="middle" dy="4">{compact(node.count)}</text>
-      )}
-
-      {showLabels && (
-        <text className="gx-node__label" textAnchor="middle" y={r + 15}>
-          {truncate(node.title, node.label === 'Organization' ? 30 : 18)}
-        </text>
-      )}
-    </>
-  );
-}
-
 /* ────────────────────────────────────────────────────────────────── links ── */
 
 /**
@@ -714,22 +683,6 @@ function flowLink(
     midX: mid,
     midY: (a.y + b.y) / 2,
   };
-}
-
-/** The radial view's connector: centre to centre, trimmed to the circle rims. */
-function straightLink(
-  a: { x: number; y: number; r: number },
-  b: { x: number; y: number; r: number },
-) {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
-  const x1 = a.x + (dx / dist) * a.r;
-  const y1 = a.y + (dy / dist) * a.r;
-  const x2 = b.x - (dx / dist) * (b.r + 6);
-  const y2 = b.y - (dy / dist) * (b.r + 6);
-
-  return { path: `M ${x1} ${y1} L ${x2} ${y2}`, midX: (x1 + x2) / 2, midY: (y1 + y2) / 2 };
 }
 
 /** The family stripe: rounded on the left, square where it meets the card. */

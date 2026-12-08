@@ -5,7 +5,8 @@ import type { CanonicalField, CommitResponse, DataSourceRow, IngestionPreview } 
 import { ApiError } from '../../api/client';
 import { useToast } from '../Toast';
 import type { View } from '../../App';
-import { PageHeader } from '../../ui';
+import { HeaderActions, PageHeader } from '../../ui';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import './IngestionWorkspace.css';
 
 const ACCEPTED = '.csv,.xls,.xlsx,.pdf,.doc,.docx,.txt,.json,.xml,.html,.htm,.md,.markdown,.zip,.sql,.png,.jpg,.jpeg';
@@ -117,7 +118,7 @@ function normalizePreview(value: unknown): IngestionPreview {
   };
 }
 
-export default function IngestionWorkspace({ tenantId, onNavigate }: { tenantId: string; onNavigate?: (view: View) => void }) {
+export default function IngestionWorkspace({ tenantId, onNavigate, onExploreModuleInGraph }: { tenantId: string; onNavigate?: (view: View) => void; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void }) {
   const { showToast } = useToast();
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [sources, setSources] = useState<DataSourceRow[]>([]);
@@ -268,6 +269,11 @@ export default function IngestionWorkspace({ tenantId, onNavigate }: { tenantId:
             Evidence attached, which is what the rest of the workspace reasons over. Nothing is written until
             you have seen the preview and confirmed the field mapping.
           </>
+        )}
+        actions={(
+          <HeaderActions>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
+          </HeaderActions>
         )}
       />
 

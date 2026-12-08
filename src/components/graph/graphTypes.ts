@@ -66,6 +66,14 @@ export interface GraphPayload {
   nodeCount: number;
   edgeCount: number;
   nodeBudget: number;
+  /**
+   * Phase 3 Centralized KG — which store actually answered this: 'mysql'
+   * (GraphProjection, this installation's active default) or 'neo4j'
+   * (Neo4jGraphAdapter). Present on every graph response GraphController
+   * returns, so a screen never has to guess, and never mistakes one store's
+   * result for the other's.
+   */
+  source?: string;
   /** Present instead of data when the read failed; see GraphController::failed. */
   error?: string;
   message?: string;
@@ -160,6 +168,25 @@ export interface GraphFocus {
   id: string;
 }
 
+/**
+ * Phase 3 Centralized KG — GraphController::path()'s response. `found` and
+ * `source` are always present; `supported` only appears when the active
+ * store cannot answer this AT ALL (MySQL today) — a different signal from
+ * "searched and there genuinely is no route", which is `found: false` with
+ * no `supported` key at all.
+ */
+export interface GraphPath extends GraphPayload {
+  found: boolean;
+  supported?: boolean;
+  reason?: string;
+  error?: string;
+  from: { label: string; id: string };
+  to: { label: string; id: string };
+  hops?: number;
+  maxHops: number;
+  tenantId?: string;
+}
+
 /* ---------------------------------------------------------------- palette --- */
 
 /**
@@ -203,10 +230,15 @@ export const EDGE_FAMILY_LABEL: Record<EdgeFamily, string> = {
  * A group's radius grows very slightly with its count — enough that a section of
  * 3,000 students reads as bigger than one of 40, not enough that it dominates
  * the canvas.
+ *
+ * Sized a few pixels larger across the board than the original dot — the
+ * radial view's circle is now a glowing orb with a glow halo and an expand
+ * badge sitting on its own rim, and the smaller original size left those two
+ * crowding each other.
  */
 export function nodeRadius(node: GraphNode): number {
-  if (node.label === 'Organization') return 34;
-  if (node.kind === 'group') return Math.min(26, 17 + Math.log10(Math.max(1, node.count ?? 1)) * 3);
-  if (node.label === 'Department' || node.label === 'Dataset') return 20;
-  return 15;
+  if (node.label === 'Organization') return 38;
+  if (node.kind === 'group') return Math.min(30, 20 + Math.log10(Math.max(1, node.count ?? 1)) * 3);
+  if (node.label === 'Department' || node.label === 'Dataset') return 24;
+  return 19;
 }

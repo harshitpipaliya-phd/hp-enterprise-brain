@@ -10,6 +10,13 @@ import {
   ConfidenceBar, ProvenanceDetails, IntelligenceHeader, DerivationFooter, ExecutiveInterpretationPanel, pct, num, count,
 } from './intelligenceUi';
 import './OrganizationIntelligence.css';
+import type { GraphRagNarrativeResult } from '../graph/GraphRagNarrativePanel';
+import { GraphRagNarrativePanel } from '../graph/GraphRagNarrativePanel';
+
+/** Phase 8 — OrganizationIntelligenceController::graphBriefing()'s own response shape. */
+interface OrgGraphBriefing extends GraphRagNarrativeResult {
+  nodeCount: number;
+}
 
 /**
  * Organizational Knowledge — "What does this organization genuinely know, and how
@@ -85,6 +92,21 @@ export default function MentalModelBrowser({ tenantId }: { tenantId: string }) {
         meta={data}
         actions={<Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>}
       />
+
+      {/*
+        Phase 8 — OrganizationIntelligenceController::graphBriefing(). A real,
+        built, tested graph-grounded narrative with zero frontend callers
+        before this — the same orphaned-capability pattern as Memory's
+        decisionLineage and the Executive Dashboard's own graph briefing.
+      */}
+      <Panel title="Graph-grounded briefing" hint="Grounded on this organization's own intelligence graph, not a plain summary of the knowledge figures above.">
+        <GraphRagNarrativePanel<OrgGraphBriefing>
+          label="Generate graph-grounded briefing"
+          loadingLabel="Reading the intelligence graph…"
+          fetch={() => organizationIntelligenceApi.getGraphBriefing(tenantId)}
+          renderMeta={(result) => <span className="kb-tag">{result.nodeCount} graph nodes read</span>}
+        />
+      </Panel>
 
       <LayerStrip>
         <StateLayer>

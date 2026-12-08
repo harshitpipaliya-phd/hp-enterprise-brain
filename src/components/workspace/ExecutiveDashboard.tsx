@@ -14,6 +14,20 @@ import './OrganizationIntelligence.css';
 import { operationsApi } from '../../api/operations';
 import type { OperationsOverview } from '../../api/operations';
 import { InsightsPanel, ScorecardPanel, TrendChart } from './OperationalIntelligencePanels';
+import { decisionIntelligenceApi } from '../../api/intelligence';
+import type { GraphRagNarrativeResult } from '../graph/GraphRagNarrativePanel';
+import { GraphRagNarrativePanel } from '../graph/GraphRagNarrativePanel';
+
+/**
+ * Phase 8 — AnalyticsController::executiveGraphBriefing()'s response isn't
+ * exported from api/intelligence.ts (that file keeps its requests loosely
+ * typed), so the shape GraphRagNarrativePanel needs is named here instead of
+ * widening that file for one caller.
+ */
+interface ExecutiveGraphBriefing extends GraphRagNarrativeResult {
+  nodeCount: number;
+  truncated: { kind: string; shown: number; total: number; reason: string }[];
+}
 
 /**
  * Executive Dashboard — "Where is this organization, and what should it do next?"
@@ -119,6 +133,23 @@ export default function ExecutiveDashboard({ tenantId, onViewEso }: { tenantId: 
         meta={state}
         actions={<Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>}
       />
+
+      {/*
+        Phase 8 — AnalyticsController::executiveGraphBriefing(). A real,
+        built, tested graph-grounded narrative that had zero frontend
+        callers before this — found by this project's own KG/CG/RAG status
+        audit as an orphaned capability, the same pattern as Memory's
+        decisionLineage. Billed, so never fetched until this button is
+        clicked.
+      */}
+      <Panel title="Graph-grounded briefing" hint="Grounded on this organization's own intelligence graph, not a plain summary of the figures above.">
+        <GraphRagNarrativePanel<ExecutiveGraphBriefing>
+          label="Generate graph-grounded briefing"
+          loadingLabel="Reading the intelligence graph…"
+          fetch={() => decisionIntelligenceApi.getExecutiveGraphBriefing(tenantId)}
+          renderMeta={(result) => <span className="kb-tag">{result.nodeCount} graph nodes read</span>}
+        />
+      </Panel>
 
       {/*
         WHAT THE ORGANIZATION'S OWN RECORDS SAY, before the loop's own state.

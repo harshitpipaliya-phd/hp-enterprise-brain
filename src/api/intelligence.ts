@@ -78,6 +78,17 @@ export const decisionIntelligenceApi = {
   // already reuses for the strengths/weaknesses panel below — this just asks the LLM to explain
   // those same deterministic figures in plain language. Called on demand (it's billed), never automatically.
   getExecutiveNarrative: (tenantId: string) => request(`/analytics/${tenantId}/executive-summary/narrative`),
+  /**
+   * Phase 8 — AnalyticsController::executiveGraphBriefing(). Unlike
+   * getExecutiveNarrative() above (a plain AiGateway::complete() call over
+   * precomputed figures), this one is genuinely graph-grounded: it reads
+   * GraphQueryPort::summary()/overview() and refuses to narrate at all when
+   * the graph has nothing to ground on (narrativeStatus: 'no_evidence').
+   * Found by this project's own KG/CG/RAG status audit as a real, built,
+   * fully-tested endpoint with zero frontend callers before this. Billed,
+   * so called only on an explicit click, never automatically.
+   */
+  getExecutiveGraphBriefing: (tenantId: string) => request(`/analytics/${tenantId}/executive-summary/graph-briefing`),
   getDecisionIntelligence: (tenantId: string) => request(`/analytics/${tenantId}/decision-intelligence`),
   getDeliberationOverview: (tenantId: string, page = 1, pageSize = 8) =>
     request(`/analytics/${tenantId}/deliberation-overview?page=${page}&pageSize=${pageSize}`),

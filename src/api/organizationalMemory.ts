@@ -194,6 +194,36 @@ function scoped(tenantId: string): string {
   return encodeURIComponent(getAuthTenantId() || tenantId);
 }
 
+/**
+ * Phase 6/7 RAG + GraphRAG — OrganizationalMemoryController::decisionLineage().
+ * A real, fully-built graph-grounded AND retrieval-grounded endpoint that,
+ * before this, had zero frontend callers anywhere in the app — found by this
+ * project's own KG/CG/RAG status audit as exactly the kind of finished-but-
+ * orphaned capability it set out to catch. `narrativeStatus` uses this
+ * endpoint's OWN vocabulary ('no_evidence', not knowledgeAsk's
+ * 'ok_no_evidence') — the two narrators are built on the same trait
+ * (BuildsGraphRagNarrative) but are not the same endpoint, and conflating
+ * their status strings would silently misreport one as the other.
+ */
+export type DecisionLineageNarrativeStatus = 'ok' | 'no_evidence' | 'ai_not_configured' | 'ai_call_failed' | 'ai_response_not_json';
+
+/**
+ * Only the SUCCESS shape — a decision that does not resolve for this tenant,
+ * or the graph being genuinely unavailable, both come back as a non-2xx
+ * response (404 / 503) and so throw ApiError rather than ever producing one
+ * of these with an `error` field set. See DecisionLineagePanel's catch block
+ * for where those two cases are actually handled.
+ */
+export interface DecisionLineageResponse {
+  origin: { label: string; id: string; key: string | null };
+  trail: { step: number; label: string; id: string; relationship: string | null }[];
+  nodeCount: number;
+  edgeCount: number;
+  memoryDocumentsFound: number;
+  narrative: string | null;
+  narrativeStatus: DecisionLineageNarrativeStatus;
+}
+
 export const organizationalMemoryApi = {
   /** GET /organizational-memory/{tenantId} — the feed, newest first. */
   list: (tenantId: string, filters: MemoryFilters = {}): Promise<MemoryPage> =>
@@ -205,4 +235,12 @@ export const organizationalMemoryApi = {
   /** GET /organizational-memory/{tenantId}/{id} — the full learning chain. */
   detail: (tenantId: string, id: string): Promise<MemoryDetailData> =>
     request(`/organizational-memory/${scoped(tenantId)}/${encodeURIComponent(id)}`) as Promise<MemoryDetailData>,
+
+  /**
+   * GET /organizational-memory/{tenantId}/decision/{decisionId}/lineage —
+   * billed (calls AiGateway), so this is never fetched automatically; only
+   * ever on an explicit "Explain this lineage" click.
+   */
+  decisionLineage: (tenantId: string, decisionId: string): Promise<DecisionLineageResponse> =>
+    request(`/organizational-memory/${scoped(tenantId)}/decision/${encodeURIComponent(decisionId)}/lineage`) as Promise<DecisionLineageResponse>,
 };

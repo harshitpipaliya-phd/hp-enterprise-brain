@@ -24,6 +24,7 @@ import { getAuthRole } from '../../utils/tenant';
 import { useToast } from '../Toast';
 import type { View } from '../../App';
 import { HeaderActions, PageHeader } from '../../ui';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import { operationsApi } from '../../api/operations';
 import type { LoopMetrics } from '../../api/operations';
 import { DistributionPanel } from './OperationalIntelligencePanels';
@@ -234,7 +235,7 @@ function buildTrend(items: Evidence[], dateWindow: DateWindow): TrendRow[] {
   return rows;
 }
 
-export default function EvidenceWorkspace({ tenantId, onNavigate }: { tenantId: string; onNavigate?: (view: View) => void }) {
+export default function EvidenceWorkspace({ tenantId, onNavigate, onExploreModuleInGraph }: { tenantId: string; onNavigate?: (view: View) => void; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void }) {
   const { showToast } = useToast();
   const [summarizingId, setSummarizingId] = useState<string | null>(null);
   const [evidence, setEvidence] = useState<Evidence[]>([]);
@@ -565,6 +566,7 @@ export default function EvidenceWorkspace({ tenantId, onNavigate }: { tenantId: 
               <RefreshCw size={15} aria-hidden="true" />
               {refreshing ? 'Refreshing' : 'Refresh'}
             </button>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
           </HeaderActions>
         )}
       />

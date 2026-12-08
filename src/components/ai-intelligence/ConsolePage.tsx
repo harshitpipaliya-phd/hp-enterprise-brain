@@ -66,7 +66,7 @@ export default function ConsolePage() {
               <tr key={capability.id}>
                 <td>
                   <button type="button" className="aii-link" onClick={() => go(capabilityRoute(capability))}>
-                    {capability.name}
+                    {capability.displayName ?? capability.name}
                     <ArrowUpRight size={14} className="aii-link-arrow" aria-hidden="true" />
                   </button>
                   <p className="aii-small aii-muted" style={{ margin: '4px 0 0', maxWidth: '28rem', lineHeight: 1.5 }}>
