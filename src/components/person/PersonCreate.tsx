@@ -53,7 +53,7 @@ export default function PersonCreate({ tenantId, orgId, organizationName, onCrea
       setRoles(roleList);
 
       setForm((prev) => {
-        let updated = { ...prev };
+        const updated = { ...prev };
         if (selectDeptId) {
           updated.departmentId = selectDeptId;
         }

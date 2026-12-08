@@ -42,7 +42,7 @@ export interface Signal {
   updatedDate?: string | null;
 }
 
-type DateWindow = '7' | '30' | '90' | 'all';
+type DateWindow = '7' | '30' | '90' | '365' | 'all';
 type DistributionRow = { name: string; value: number; percent: number };
 type TrendRow = { label: string; date: string; total: number };
 
@@ -459,6 +459,23 @@ export default function SignalDashboard({ tenantId, onNavigate, onExploreInGraph
     void loadSignals();
   }, [tenantId, dateWindow]);
 
+  /* When the chosen window is empty, find out whether the tenant simply has
+     OLDER signals. Uses the existing list endpoint with limit=1 and no `since`
+     (server returns newest first); no new route. */
+  const [latestSignalDate, setLatestSignalDate] = useState<Date | null>(null);
+  useEffect(() => {
+    setLatestSignalDate(null);
+    if (loading || signals.length > 0 || dateWindow === 'all') return;
+    let cancelled = false;
+    api.listSignals(tenantId, { limit: '1' })
+      .then((data: unknown) => {
+        if (cancelled || !Array.isArray(data) || data.length === 0) return;
+        setLatestSignalDate(parseDate((data[0] as Signal).createdDate));
+      })
+      .catch(() => { /* the hint is optional */ });
+    return () => { cancelled = true; };
+  }, [loading, signals.length, dateWindow, tenantId]);
+
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
   }, [statusFilter, severityFilter, classificationFilter, dateWindow]);
@@ -580,6 +597,7 @@ export default function SignalDashboard({ tenantId, onNavigate, onExploreInGraph
           <option value="7">Last 7 days</option>
           <option value="30">Last 30 days</option>
           <option value="90">Last 90 days</option>
+          <option value="365">Last 365 days</option>
           <option value="all">All time</option>
         </select>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Status filter">
@@ -618,6 +636,14 @@ export default function SignalDashboard({ tenantId, onNavigate, onExploreInGraph
             Signals are raised when a detection rule matches this organization&apos;s data, or when a file is
             imported through the Ingestion Engine. Widen the time window, or import data, and they will appear here.
           </p>
+          {latestSignalDate && (
+            <p>
+              Latest signal: {latestSignalDate.toLocaleDateString()}.{' '}
+              <button type="button" className="signal-intel__ghost" onClick={() => setDateWindow('all')}>
+                Show all time
+              </button>
+            </p>
+          )}
         </div>
       ) : (
         <>
