@@ -41,4 +41,30 @@ export const MODULE_GRAPH_SCOPE: Readonly<Record<string, { initialInclude?: stri
   deliberation: { initialInclude: ['decisions', 'recommendations'] },
   /** What an ingestion commit actually writes to the graph (see IngestionService) — signals and their evidence. */
   ingestion: { initialInclude: ['signals', 'evidence'] },
+  /**
+   * Command Center / Organization Overview — already reads the graph via
+   * OperationalIntelligenceController::graphBriefing() (see that endpoint's
+   * own GraphRagNarrativePanel wiring); the module-graph button scopes to
+   * the same organization-structure family that reading already covers,
+   * same as Departments above.
+   */
+  home: { initialNodeFamilies: ['organization'] },
+  /**
+   * Executive Dashboard — already reads the graph via
+   * AnalyticsController::executiveGraphBriefing(), a graph-grounded summary
+   * over this organization's capabilities and decisions.
+   */
+  executive: { initialInclude: ['capabilities', 'decisions'] },
+  /**
+   * Organizational Knowledge (Mental Models) — already reads the graph via
+   * OrganizationIntelligenceController::graphBriefing(), an org-wide read;
+   * same family as Departments/home, for the same reason.
+   */
+  mentalmodels: { initialNodeFamilies: ['organization'] },
+  /**
+   * Memory — already reads the graph via
+   * OrganizationalMemoryController::decisionLineage() (Decision -> Outcome
+   * -> Learning), the same scope decisionintel already uses.
+   */
+  memory: { initialInclude: ['decisions'] },
 };
