@@ -786,6 +786,7 @@ function AuthenticatedApp() {
                   onUpdated: (org: Organization) => { setSelected(org); saveSession({ organization: org }); showToast('success', 'Organization updated'); },
                   onArchive: () => navigate('archive', selected),
                   onExploreInGraph: exploreInGraph,
+                  onExploreModuleInGraph: () => exploreModuleInGraph('home'),
                   onOpenDepartment: viewDepartment,
                 }}
               />
@@ -833,6 +834,7 @@ function AuthenticatedApp() {
                   onUpdated: (org: Organization) => { setSelected(org); saveSession({ organization: org }); showToast('success', 'Organization updated'); },
                   onArchive: () => navigate('archive', selected),
                   onExploreInGraph: exploreInGraph,
+                  onExploreModuleInGraph: () => exploreModuleInGraph('home'),
                   onOpenDepartment: viewDepartment,
                 }}
               />
@@ -913,7 +915,7 @@ function AuthenticatedApp() {
               <LazyView label="Analytics" loader={DECISION_ANALYTICS_PANEL} props={{ tenantId: selected.tenantId, onViewEso: viewEso }} />
             )}
             {view === 'executive' && selected && (
-              <LazyView label="Executive Dashboard" loader={EXECUTIVE_DASHBOARD} props={{ tenantId: selected.tenantId, onViewEso: viewEso }} />
+              <LazyView label="Executive Dashboard" loader={EXECUTIVE_DASHBOARD} props={{ tenantId: selected.tenantId, onViewEso: viewEso, onExploreModuleInGraph: () => exploreModuleInGraph('executive') }} />
             )}
             {view === 'graph' && selected && (
               <LazyView
@@ -978,7 +980,7 @@ function AuthenticatedApp() {
               <LazyView label="Policies" loader={POLICY_MANAGEMENT} props={{ tenantId: selected.tenantId }} />
             )}
             {view === 'mentalmodels' && selected && (
-              <LazyView label="Mental Models" loader={MENTAL_MODEL_BROWSER} props={{ tenantId: selected.tenantId }} />
+              <LazyView label="Mental Models" loader={MENTAL_MODEL_BROWSER} props={{ tenantId: selected.tenantId, onExploreModuleInGraph: () => exploreModuleInGraph('mentalmodels') }} />
             )}
             {view === 'executions' && selected && (
               <LazyView label="Execution Center" loader={EXECUTION_CENTER} props={{ tenantId: selected.tenantId }} />
@@ -994,7 +996,7 @@ function AuthenticatedApp() {
               />
             )}
             {view === 'memory' && selected && (
-              <LazyView label="Memory" loader={MEMORY_SCREEN} props={{ tenantId: selected.tenantId, onNavigate: (v: string) => navigate(v as View, selected) }} />
+              <LazyView label="Memory" loader={MEMORY_SCREEN} props={{ tenantId: selected.tenantId, onNavigate: (v: string) => navigate(v as View, selected), onExploreModuleInGraph: () => exploreModuleInGraph('memory') }} />
             )}
             {/* Now takes a tenant: the catalogue it renders is per-organization,
                 where before it rendered the same two hardcoded definitions for

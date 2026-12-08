@@ -5,6 +5,7 @@ import {
   PieChart, RefreshCw, Route, Search, Shrink, SlidersHorizontal, Target, X,
 } from 'lucide-react';
 import { graphApi } from '../../api/graph';
+import { api as observabilityApi } from '../../api/observability';
 import type { View } from '../../App';
 import { ErrorState, HeaderActions, HeaderOverflowMenu, PageHeader } from '../../ui';
 import { GraphBreakdown } from '../graph/GraphBreakdown';
@@ -281,6 +282,17 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
   const [fitToken, setFitToken] = useState(0);
   /** Phase 3 Centralized KG — which store answered the last read: 'mysql' or 'neo4j'. */
   const [source, setSource] = useState<string | null>(null);
+  /**
+   * Sync-freshness indicator — the SQL-to-Neo4j outbox backlog
+   * (`hpbrain_kg_graph_outbox`), tenant-scoped, from the same
+   * `ObservabilityController::neo4jCheck()` the health endpoint already
+   * computes. Answers a different question from the Source badge above:
+   * Source says which store answered THIS read; this says how far behind
+   * Neo4j currently is, independent of which store is active. Null (badge
+   * hidden) on a failed fetch — this is a secondary indicator, never a
+   * reason to block the rest of the screen.
+   */
+  const [syncBacklog, setSyncBacklog] = useState<{ pending: number; sending: number; sent: number; failed: number } | null>(null);
   /* Bumped by the Focus control. Selecting a node no longer moves the viewport
      on its own, so recentring on it is an explicit request. */
   const [focusToken, setFocusToken] = useState(0);
@@ -415,6 +427,18 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
   }, [tenantId, depth, include, merge]);
 
   useEffect(() => { void load(); }, [load]);
+
+  /** Degrades silently on failure — a missing freshness badge is never a reason to block the graph itself. */
+  useEffect(() => {
+    observabilityApi.getNeo4jHealth()
+      .then((res: { details?: { sync?: { pending?: number; sending?: number; sent?: number; failed?: number } } }) => {
+        if (!liveRef.current) return;
+        const sync = res?.details?.sync;
+        if (!sync || typeof sync.pending !== 'number') return;
+        setSyncBacklog({ pending: sync.pending, sending: sync.sending ?? 0, sent: sync.sent ?? 0, failed: sync.failed ?? 0 });
+      })
+      .catch(() => { /* silent — see state's own docblock */ });
+  }, [tenantId]);
 
   /* ------------------------------------------------------------- expansion */
 
@@ -809,6 +833,18 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
                   : 'This graph was read from the MySQL projection — this installation’s active default (see ADR-008). Neo4j is populated but not yet the active read source.'}
               >
                 Source: {source === 'neo4j' ? 'Neo4j' : 'MySQL'}
+              </span>
+            )}
+            {syncBacklog && (
+              // Secondary to the Source badge on purpose — this answers "how
+              // stale is the other store", not "which store answered this read".
+              <span
+                className="gx-source-badge"
+                title={syncBacklog.pending === 0
+                  ? 'Every SQL-to-Neo4j outbox fact for this tenant has been drained.'
+                  : `${syncBacklog.pending.toLocaleString()} fact(s) captured from SQL are still queued to reach Neo4j (hpbrain_kg_graph_outbox).`}
+              >
+                Neo4j sync: {syncBacklog.pending === 0 ? 'up to date' : `${syncBacklog.pending.toLocaleString()} pending`}
               </span>
             )}
           </>

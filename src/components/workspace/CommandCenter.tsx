@@ -55,6 +55,7 @@ import { LoadingState, ErrorState } from '../shared/States';
 import type { Organization, View } from '../../App';
 import type { OrganizationField } from '../../api/organization';
 import { ExploreInGraphButton } from '../graph/ExploreInGraphButton';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import { HeaderActions, PageHeader } from '../../ui';
 import './CommandCenter.css';
 import { getAuthRole } from '../../utils/tenant';
@@ -90,6 +91,8 @@ interface CommandCenterProps {
   /**
   /** Open Graph Explorer centred on this organization. Optional: absent in tests. */
   onExploreInGraph?: (label: string, id: string) => void;
+  /** Phase 4 Decentralized Knowledge Graph — open Graph Explorer scoped to this module's own data. */
+  onExploreModuleInGraph?: () => void;
   /** Jump straight into one department's own intelligence screen, from its
    *  row in the Departments overview card below. Optional: absent in tests. */
   onOpenDepartment?: (departmentId: string) => void;
@@ -248,7 +251,7 @@ const LOOP_STAGE_VIEWS: Record<string, View> = {
   learnings: 'mentalmodels',
 };
 
-export default function CommandCenter({ tenantId, organizationName, organization, onNavigate, onUpdated, onArchive, onExploreInGraph, onOpenDepartment }: CommandCenterProps) {
+export default function CommandCenter({ tenantId, organizationName, organization, onNavigate, onUpdated, onArchive, onExploreInGraph, onExploreModuleInGraph, onOpenDepartment }: CommandCenterProps) {
   const [homeMetrics, setHomeMetrics] = useState<HomeMetrics | null>(null);
   const [capabilityCount, setCapabilityCount] = useState<number | null>(null);
   const [dataSources, setDataSources] = useState<any[]>([]);
@@ -567,6 +570,7 @@ export default function CommandCenter({ tenantId, organizationName, organization
               onExplore={onExploreInGraph}
               className="u-btn u-btn-secondary"
             />
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
             <button type="button" className="u-btn u-btn-secondary cc-icon-btn" onClick={beginProfileEdit} disabled={!organization} aria-label="Edit" title="Edit organization">
               <Pencil size={15} aria-hidden="true" />
             </button>

@@ -17,6 +17,7 @@ import { InsightsPanel, ScorecardPanel, TrendChart } from './OperationalIntellig
 import { decisionIntelligenceApi } from '../../api/intelligence';
 import type { GraphRagNarrativeResult } from '../graph/GraphRagNarrativePanel';
 import { GraphRagNarrativePanel } from '../graph/GraphRagNarrativePanel';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 
 /**
  * Phase 8 — AnalyticsController::executiveGraphBriefing()'s response isn't
@@ -51,7 +52,7 @@ interface ExecutiveGraphBriefing extends GraphRagNarrativeResult {
  * recommendations, each derived from a specific detected gap or risk, each carrying
  * its evidence, its confidence, a labelled benefit and one next action.
  */
-export default function ExecutiveDashboard({ tenantId, onViewEso }: { tenantId: string; onViewEso?: (esoId: string) => void }) {
+export default function ExecutiveDashboard({ tenantId, onViewEso, onExploreModuleInGraph }: { tenantId: string; onViewEso?: (esoId: string) => void; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void }) {
   const [state, setState] = useState<OrganizationalState | null>(null);
   const [recommendations, setRecommendations] = useState<RecommendationsResponse | null>(null);
   const [gaps, setGaps] = useState<GapsResponse | null>(null);
@@ -131,7 +132,12 @@ export default function ExecutiveDashboard({ tenantId, onViewEso }: { tenantId: 
         icon={<Gauge />}
         question="A decision-oriented view of organizational performance, risk and opportunity."
         meta={state}
-        actions={<Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>}
+        actions={(
+          <>
+            <Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
+          </>
+        )}
       />
 
       {/*

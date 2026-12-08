@@ -12,6 +12,7 @@ import {
 import './OrganizationIntelligence.css';
 import type { GraphRagNarrativeResult } from '../graph/GraphRagNarrativePanel';
 import { GraphRagNarrativePanel } from '../graph/GraphRagNarrativePanel';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 
 /** Phase 8 — OrganizationIntelligenceController::graphBriefing()'s own response shape. */
 interface OrgGraphBriefing extends GraphRagNarrativeResult {
@@ -41,7 +42,7 @@ interface OrgGraphBriefing extends GraphRagNarrativeResult {
  * it is a different asset from one earned over thirty, and a single confidence column
  * cannot tell them apart.
  */
-export default function MentalModelBrowser({ tenantId }: { tenantId: string }) {
+export default function MentalModelBrowser({ tenantId, onExploreModuleInGraph }: { tenantId: string; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void }) {
   const [data, setData] = useState<KnowledgeIntelligence | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +91,12 @@ export default function MentalModelBrowser({ tenantId }: { tenantId: string }) {
         icon={<Notebook />}
         question="The organization's accumulated knowledge, relationships and institutional memory."
         meta={data}
-        actions={<Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>}
+        actions={(
+          <>
+            <Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
+          </>
+        )}
       />
 
       {/*

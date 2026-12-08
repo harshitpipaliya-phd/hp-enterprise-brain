@@ -41,19 +41,44 @@ export const AI_STACK_VIEWS: Readonly<Record<string, { key: string; label: strin
  * question from "show a capabilities-scoped graph browser here too". A
  * screen can therefore appear in one map, both, or neither.
  *
- * STARTED ON School Capabilities (Enterprise Brain's requirements name it
- * explicitly), EXTENDED HERE to every other screen whose scope already has
- * a real GraphVocabulary label behind it — Departments (Department),
- * People (Person), Signals (Signal), Evidence (Evidence) and Decision
- * Intelligence (Decision) — so each shows real, non-fabricated data with
- * no new backend work, the same pattern Capabilities already proved.
- * DELIBERATELY NOT YET EXTENDED to the other eleven AI Stack views
- * (Deliberation, Intelligence Workspace, Execution Center, Organizational
- * Knowledge, Graph Explorer itself, KASBA Explorer, Knowledge Library,
- * Memory, ESO Library, Agent Monitor, Task Orchestrator, Policy
- * Management): none of those keys is a GraphVocabulary label today, and a
- * graph toggle with nothing truthful to show would be the fabricated-empty-
- * state this feature exists to avoid.
+ * KEPT IN SYNC WITH `MODULE_GRAPH_SCOPE` (`../graph/moduleGraphScope`), NOT
+ * A SEPARATE DECISION. Every entry here mirrors an entry there — this map
+ * only decides whether that same, already-real scope is ALSO reachable as
+ * an inline AI-Stack tab, beside the header button `ViewModuleGraphButton`
+ * already gives every scoped screen. A screen with a `MODULE_GRAPH_SCOPE`
+ * entry but no `AI_STACK_VIEWS` entry of its own (Command Center/`home`,
+ * Executive Dashboard/`executive`) cannot appear here either — there is no
+ * AI Stack tab bar on those screens for a graph tab to join.
+ *
+ * Previously this map's own docblock reasoned about `initialNodeFamilies`
+ * (an entity-family scope) vs. `initialInclude` (a relationship-family
+ * scope) as if only the former were "real" — Deliberation was excluded on
+ * that basis even though it already had a genuine, non-fabricated
+ * `initialInclude` entry in `MODULE_GRAPH_SCOPE` (recommendations under
+ * review and the decisions made on them). That distinction doesn't
+ * actually hold: both scoping mechanisms are equally real. Corrected by
+ * converging this map onto `MODULE_GRAPH_SCOPE` directly — Deliberation
+ * (the original inconsistency), plus Organizational Knowledge/
+ * `mentalmodels` and Memory (both newly scoped, each already reading the
+ * graph via its own `graphBriefing()`/`decisionLineage()` endpoint) are
+ * added here for exactly that reason.
+ *
+ * INGESTION IS NOT ADDED, DESPITE ALSO HAVING A REAL `MODULE_GRAPH_SCOPE`
+ * ENTRY. `ModuleAiStackFrame` resolves `AI_STACK_VIEWS[view]` first and
+ * returns early (no toggle bar at all) when that lookup misses — and
+ * Ingestion has no `AI_STACK_VIEWS` entry at all, by this file's own
+ * existing "no AI Stack" design for that screen. An entry here for it would
+ * be dead: `graphEntry` is never even read once `entry` is undefined. Its
+ * header-button entry point (`ViewModuleGraphButton`, via
+ * `MODULE_GRAPH_SCOPE` alone) remains its only real one.
+ *
+ * DELIBERATELY NOT EXTENDED to the remaining AI Stack views (Intelligence
+ * Workspace, Execution Center, Graph Explorer itself, KASBA Explorer,
+ * Knowledge Library, ESO Library, Agent Monitor, Task Orchestrator, Policy
+ * Management): none of those has a `MODULE_GRAPH_SCOPE` entry, because none
+ * has a real graph-backed read behind it today — a graph toggle with
+ * nothing truthful to show would be the fabricated-empty-state this feature
+ * exists to avoid.
  */
 export const AI_STACK_GRAPH_VIEWS: Readonly<Record<string, { key: string; label: string }>> = {
   departments: { key: 'departments', label: 'Decentralized Knowledge Graph' },
@@ -62,4 +87,7 @@ export const AI_STACK_GRAPH_VIEWS: Readonly<Record<string, { key: string; label:
   signals: { key: 'signals', label: 'Decentralized Knowledge Graph' },
   evidence: { key: 'evidence', label: 'Decentralized Knowledge Graph' },
   decisionintel: { key: 'decision_analytics', label: 'Decentralized Knowledge Graph' },
+  deliberation: { key: 'deliberation', label: 'Decentralized Knowledge Graph' },
+  mentalmodels: { key: 'mental_models', label: 'Decentralized Knowledge Graph' },
+  memory: { key: 'organisational_memory', label: 'Decentralized Knowledge Graph' },
 };
