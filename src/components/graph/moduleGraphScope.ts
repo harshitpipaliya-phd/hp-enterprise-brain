@@ -67,4 +67,75 @@ export const MODULE_GRAPH_SCOPE: Readonly<Record<string, { initialInclude?: stri
    * -> Learning), the same scope decisionintel already uses.
    */
   memory: { initialInclude: ['decisions'] },
+  /**
+   * ESO Library / Execution Center / Intelligence Workspace — EsoDefinition,
+   * EsoExecution, Outcome and Learning all hang off an already-synced
+   * Decision (ran_via/decided_execution/resulted_in/learned_from), so the
+   * same 'decisions' branch that already resolves real data is the honest
+   * entry point: expanding a Decision reaches its execution, outcome and any
+   * learning it produced.
+   */
+  esolibrary: { initialInclude: ['decisions'] },
+  executions: { initialInclude: ['decisions'] },
+  workspace: { initialInclude: ['decisions'] },
+  /**
+   * Phase 2 KG expansion — Risk is now a real, synced node type, reachable
+   * by expanding the Decision/Recommendation it was raised against. Most
+   * risks shown on this screen are derived-on-read (no register row, no
+   * graph presence) — see Risk.registered in organizationIntelligence.ts —
+   * so 'decisions' is still the honest starting branch, not a dedicated one.
+   */
+  analytics: { initialInclude: ['decisions'] },
+  /**
+   * Phase 3 KG expansion — CapabilityProficiency and CapabilityTask both
+   * hang off Capability (demonstrates / breaks_down_into), so the existing
+   * 'capabilities' branch already reaches them on expand.
+   */
+  kasbaexplorer: { initialInclude: ['capabilities'] },
+  /**
+   * Phase 4 KG expansion — KnowledgeAsset is a real, synced node type, reached
+   * via the same 'capabilities' branch since documents/filed_under/authored_by
+   * all hang off Capability/Department/Person, not off a dedicated branch.
+   */
+  knowledgelibrary: { initialInclude: ['capabilities'] },
+  /**
+   * Phase 5 KG expansion — Policy (supersedes chain) and Role (assigned_role
+   * from Person) are both new, isolated node types with no relationship-
+   * family branch of their own yet, so the button opens an empty overview
+   * the user must search into rather than a pre-scoped branch — honest,
+   * since neither hangs off an existing branch.
+   */
+  policies: {},
+  rbac: {},
+  /**
+   * Phase 6 KG expansion — Workflow has no new entity of its own:
+   * hpbrain_process_definitions is confirmed dead/unreferenced DDL. The real
+   * "workflow" is the already-synced Decision approval chain
+   * (approved_by/approved_date) plus the Decision->EsoExecution edge from
+   * Phase 1 — the same 'decisions' branch Execution Center already uses.
+   */
+  workflow: { initialInclude: ['decisions'] },
+  /**
+   * Integration — ImportJob hangs off Dataset (ran_job) and Signal
+   * (ingested), both reached from the existing branches.
+   */
+  integrations: { initialInclude: ['signals'] },
+  /**
+   * Audit — changed_by is reached by expanding a Decision; no dedicated
+   * branch of its own.
+   */
+  audit: { initialInclude: ['decisions'] },
+  /**
+   * Document (Platform Services) — same KnowledgeAsset data as the dedicated
+   * Knowledge Library screen (both read hpbrain_knowledge_assets through
+   * KnowledgeLibraryController), so the same scope applies.
+   */
+  documents: { initialInclude: ['capabilities'] },
+  /**
+   * Event Bus — modelled as provenance properties on existing Signal/Case/
+   * Decision nodes (GraphProjection::eventProvenance()), not a new entity —
+   * 'signals' is the honest starting branch since that's where an event's
+   * raisedByEventId/eventRetryCount properties are most visible today.
+   */
+  eventbus: { initialInclude: ['signals'] },
 };

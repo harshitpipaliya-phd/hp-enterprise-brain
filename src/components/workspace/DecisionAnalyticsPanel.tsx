@@ -50,7 +50,15 @@ import {
   num,
   pct,
 } from './intelligenceUi';
+import { GraphRagNarrativePanel, type GraphRagNarrativeResult } from '../graph/GraphRagNarrativePanel';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
+import { riskApi } from '../../api/risk';
 import './OrganizationIntelligence.css';
+
+/** RiskController::graphNarrative()'s response shape, beyond narrative/narrativeStatus. */
+interface RiskGraphBriefing extends GraphRagNarrativeResult {
+  anchor: { label: string; id: string } | null;
+}
 
 type Profile = {
   totals?: { operationalRecords?: number; datasets?: number; loopRecords?: number };
@@ -60,7 +68,7 @@ type Profile = {
 
 type Filter = 'all' | 'category' | 'risk' | 'gap' | 'recommendation';
 
-export default function DecisionAnalyticsPanel({ tenantId, onViewEso }: { tenantId: string; onViewEso?: (esoId: string) => void }) {
+export default function DecisionAnalyticsPanel({ tenantId, onViewEso, onExploreModuleInGraph }: { tenantId: string; onViewEso?: (esoId: string) => void; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void }) {
   const [decisions, setDecisions] = useState<DecisionIntelligenceData | null>(null);
   const [state, setState] = useState<OrganizationalState | null>(null);
   const [gaps, setGaps] = useState<GapsResponse | null>(null);
@@ -197,7 +205,12 @@ export default function DecisionAnalyticsPanel({ tenantId, onViewEso }: { tenant
         icon={<ChartNoAxesColumn />}
         question="How decisions, risks, gaps and recommendations connect across this organization."
         meta={decisions}
-        actions={<Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>}
+        actions={(
+          <>
+            <Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
+          </>
+        )}
       />
 
       {error && <div className="u-alert u-alert-danger" style={{ marginBottom: 14 }}><div className="u-alert-body">{error}</div></div>}
@@ -573,7 +586,7 @@ export default function DecisionAnalyticsPanel({ tenantId, onViewEso }: { tenant
             )}
             {openRisk && (() => {
               const risk = visibleRisks.find((r) => r.id === openRisk);
-              return risk ? <RiskDetail risk={risk} /> : null;
+              return risk ? <RiskDetail risk={risk} tenantId={tenantId} /> : null;
             })()}
           </Panel>
 
@@ -650,7 +663,7 @@ function CompactGap({ gap }: { gap: Gap }) {
   );
 }
 
-function RiskDetail({ risk }: { risk: Risk }) {
+function RiskDetail({ risk, tenantId }: { risk: Risk; tenantId: string }) {
   return (
     <div className="oi-finding" style={{ marginTop: 12 }}>
       <div className="oi-finding__top">
@@ -680,6 +693,16 @@ function RiskDetail({ risk }: { risk: Risk }) {
         </div>
       </div>
       <ProvenanceDetails provenance={risk.provenance} summary="Risk calculation and source rows" />
+      {risk.registered && (
+        <div style={{ marginTop: 10 }}>
+          <GraphRagNarrativePanel<RiskGraphBriefing>
+            label="Explain this risk from the intelligence graph"
+            loadingLabel="Reading the intelligence graph…"
+            fetch={() => riskApi.getGraphNarrative(tenantId, risk.id) as Promise<RiskGraphBriefing>}
+            renderMeta={(result) => (result.anchor ? <span className="oi-chip">Traced via {result.anchor.label}</span> : null)}
+          />
+        </div>
+      )}
     </div>
   );
 }
