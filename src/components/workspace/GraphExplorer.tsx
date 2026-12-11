@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   AlertTriangle, BarChart3, Crosshair, Expand, GitBranch, Loader2, Maximize2, Network, Orbit,
-  PieChart, RefreshCw, Search, Shrink, SlidersHorizontal, Target, X,
+  PieChart, RefreshCw, Route, Search, Shrink, SlidersHorizontal, Target, X,
 } from 'lucide-react';
 import { graphApi } from '../../api/graph';
+import { api as observabilityApi } from '../../api/observability';
 import type { View } from '../../App';
 import { ErrorState, HeaderActions, HeaderOverflowMenu, PageHeader } from '../../ui';
 import { GraphBreakdown } from '../graph/GraphBreakdown';
 import { GraphCanvas } from '../graph/GraphCanvas';
+import { GraphOrbCanvas } from '../graph/GraphOrbCanvas';
 import { GraphSunburst } from '../graph/GraphSunburst';
 import { GraphDetailPanel } from '../graph/GraphDetailPanel';
 import type { LayoutMode } from '../graph/layout';
 import type {
   EdgeFamily, GraphAvailability, GraphEdge, GraphFocus, GraphNode, GraphNodeDetail,
-  GraphOverview, GraphSummary, NodeFamily,
+  GraphOverview, GraphPath, GraphSummary, NodeFamily,
 } from '../graph/graphTypes';
 import { EDGE_FAMILY_LABEL, FAMILY_COLOR, FAMILY_LABEL } from '../graph/graphTypes';
 import '../graph/graph.css';
@@ -70,6 +73,22 @@ interface GraphExplorerProps {
    *  node, via the signal it supports, since there is no standalone
    *  evidence screen. */
   onOpenChain?: (signalId: string) => void;
+  /**
+   * Phase 1 KG/CG — seeds the branch filter to just these keys (the same
+   * keys INTELLIGENCE_BRANCHES already declares) instead of every branch,
+   * for a host that wants a scoped view, e.g. the Decentralized Knowledge
+   * Graph panel's `['capabilities']`. Purely additive: every existing
+   * caller omits this and keeps seeing every branch, exactly as before.
+   */
+  initialInclude?: string[];
+  /**
+   * Phase 1 KG/CG — seeds the entity-family filter (the same families the
+   * "Entity" filter chips already offer) for a host whose scope is a NODE
+   * FAMILY rather than an intelligence branch, e.g. the Decentralized
+   * Knowledge Graph panel on Departments (['organization']) or People
+   * (['people']). Purely additive, same as initialInclude above.
+   */
+  initialNodeFamilies?: NodeFamily[];
 }
 
 /**
@@ -116,6 +135,55 @@ function DataQualityPanel({ truncations }: { truncations: GraphOverview['truncat
       </ul>
 
       <span className="gx-dq__hint">Expand a node to load more</span>
+    </section>
+  );
+}
+
+/**
+ * Phase 3 Centralized KG — "Find path" mode's own status strip: armed (pick
+ * the first node), one endpoint picked (pick the second), loading, a found
+ * route, a genuine "no route exists", or "not supported" when the active
+ * store cannot answer this at all (MySQL — see GraphProjection::path()).
+ * Four distinct states on purpose: collapsing "no route" and "not supported"
+ * into one message would let a reader mistake this installation's current
+ * driver for a fact about the two entities they picked.
+ */
+function PathStatusPanel({
+  armed, from, loading, result, onCancel,
+}: {
+  armed: boolean;
+  from: GraphNode | null;
+  loading: boolean;
+  result: GraphPath | null;
+  onCancel: () => void;
+}) {
+  let body: ReactNode;
+
+  if (loading) {
+    body = <><Loader2 size={13} className="gx-spin" aria-hidden="true" /> Finding the shortest route…</>;
+  } else if (armed && !from) {
+    body = 'Click an entity on the canvas to start the path.';
+  } else if (armed && from) {
+    body = <>From <strong>{from.title}</strong> — now click the entity to find a path to.</>;
+  } else if (result && result.supported === false) {
+    body = <>Path-finding needs Neo4j as the active graph source. {result.reason ?? 'This installation currently reads the MySQL projection instead.'}</>;
+  } else if (result && !result.found) {
+    body = <>No path found between <strong>{result.from.label}</strong> and <strong>{result.to.label}</strong> within {result.maxHops} hops.{result.error ? ` (${result.error})` : ''}</>;
+  } else if (result && result.found) {
+    body = <><strong>{result.nodeCount}</strong> entities, <strong>{result.hops}</strong> hop{result.hops === 1 ? '' : 's'} — route highlighted below.</>;
+  } else {
+    body = null;
+  }
+
+  return (
+    <section className="gx-path" aria-live="polite">
+      <span className="gx-path__title">
+        <Route size={13} aria-hidden="true" />
+        {body}
+      </span>
+      <button type="button" className="gx-path__cancel" onClick={onCancel} aria-label="Cancel path finding">
+        <X size={13} aria-hidden="true" />
+      </button>
     </section>
   );
 }
@@ -199,7 +267,7 @@ export function openRecordAction(
   return () => nav.onNavigate!(view as View);
 }
 
-export default function GraphExplorer({ tenantId, organizationName, focus, onNavigate, onOpenDepartment, onOpenPerson, onOpenCase, onOpenChain }: GraphExplorerProps) {
+export default function GraphExplorer({ tenantId, organizationName, focus, onNavigate, onOpenDepartment, onOpenPerson, onOpenCase, onOpenChain, initialInclude, initialNodeFamilies }: GraphExplorerProps) {
   /* ------------------------------------------------------------- graph state */
 
   const [nodes, setNodes] = useState<Map<string, GraphNode>>(new Map());
@@ -212,6 +280,19 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [fitToken, setFitToken] = useState(0);
+  /** Phase 3 Centralized KG — which store answered the last read: 'mysql' or 'neo4j'. */
+  const [source, setSource] = useState<string | null>(null);
+  /**
+   * Sync-freshness indicator — the SQL-to-Neo4j outbox backlog
+   * (`hpbrain_kg_graph_outbox`), tenant-scoped, from the same
+   * `ObservabilityController::neo4jCheck()` the health endpoint already
+   * computes. Answers a different question from the Source badge above:
+   * Source says which store answered THIS read; this says how far behind
+   * Neo4j currently is, independent of which store is active. Null (badge
+   * hidden) on a failed fetch — this is a secondary indicator, never a
+   * reason to block the rest of the screen.
+   */
+  const [syncBacklog, setSyncBacklog] = useState<{ pending: number; sending: number; sent: number; failed: number } | null>(null);
   /* Bumped by the Focus control. Selecting a node no longer moves the viewport
      on its own, so recentring on it is an explicit request. */
   const [focusToken, setFocusToken] = useState(0);
@@ -222,25 +303,26 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
     HOW THE GRAPH IS DRAWN, and it is the reader's choice rather than the
     layout engine's.
 
-    'hierarchy' — shown as INTELLIGENCE FLOW — is the default because it is the
-    one that answers the question this screen exists for without any training:
-    the organization on the LEFT, each hop a column to its right, and the loop's
-    own signals and recommendations at the far right where the flow lands. It
-    draws cards on a tidy tree, so a column of four and a column of forty are
-    both legible. 'radial' — shown as DATA RELATIONSHIPS — is the same tree bent
-    into rings, which is more compact when the graph is wide and is the better
-    shape for asking what touches what rather than what came from what.
-    'sunburst' — shown as COMPOSITION — is the same tree again as nested rings,
-    which answers which branch is most of the organization. 'bars' abandons the
-    node-link picture entirely for quantities, which is the honest form for "how
-    many of each are there" — a question circles and lines answer badly.
+    'radial' — shown as GRAPH VIEW — is the default: a glowing gradient orb
+    per node, coloured by its real label, its name on its own line below it,
+    and a soft dashed line to every relationship — the picture both the
+    Centralized and the Decentralized Knowledge Graph are asked to open on.
+    'hierarchy' — shown as INTELLIGENCE FLOW — is the same spanning tree drawn
+    as cards in columns instead of rings: the organization on the LEFT, each
+    hop a column to its right, and the loop's own signals and recommendations
+    at the far right where the flow lands — the shape for "where did this come
+    from" rather than "what touches what". 'sunburst' — shown as COMPOSITION —
+    is the same tree again as nested rings, which answers which branch is most
+    of the organization. 'bars' abandons the node-link picture entirely for
+    quantities, which is the honest form for "how many of each are there" — a
+    question circles and lines answer badly.
 
     All four read the same nodes, edges and totals, so they cannot disagree.
   */
-  const [viewMode, setViewMode] = useState<LayoutMode | 'bars' | 'sunburst'>('hierarchy');
+  const [viewMode, setViewMode] = useState<LayoutMode | 'bars' | 'sunburst'>('radial');
   const [depth, setDepth] = useState(2);
-  const [include, setInclude] = useState<string[]>(INTELLIGENCE_BRANCHES.map((b) => b.key));
-  const [nodeFilter, setNodeFilter] = useState<Set<NodeFamily>>(new Set(NODE_FAMILIES));
+  const [include, setInclude] = useState<string[]>(initialInclude ?? INTELLIGENCE_BRANCHES.map((b) => b.key));
+  const [nodeFilter, setNodeFilter] = useState<Set<NodeFamily>>(new Set(initialNodeFamilies ?? NODE_FAMILIES));
   const [edgeFilter, setEdgeFilter] = useState<Set<EdgeFamily>>(new Set(EDGE_FAMILIES));
   const [showFilters, setShowFilters] = useState(false);
 
@@ -258,6 +340,15 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
   /** True while "Expand all" is working through its round. */
   const [bulkBusy, setBulkBusy] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+
+  /* ------------------------------------------------------- path-finding */
+  // Phase 3 Centralized KG — "find path" is a one-shot, two-click mode:
+  // armed, then the next two distinct node clicks are the endpoints,
+  // instead of the normal select-and-show-detail behaviour.
+  const [pathMode, setPathMode] = useState(false);
+  const [pathFrom, setPathFrom] = useState<GraphNode | null>(null);
+  const [pathResult, setPathResult] = useState<GraphPath | null>(null);
+  const [pathLoading, setPathLoading] = useState(false);
 
   /* ------------------------------------------------------------- search */
 
@@ -324,6 +415,7 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
       setSummary(overview.summary);
       setAvailable(overview.available);
       setTruncations(overview.truncated ?? []);
+      setSource(overview.source ?? null);
       setExpandedKeys(new Set());
       setFitToken((n) => n + 1);
     } catch (e: any) {
@@ -335,6 +427,18 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
   }, [tenantId, depth, include, merge]);
 
   useEffect(() => { void load(); }, [load]);
+
+  /** Degrades silently on failure — a missing freshness badge is never a reason to block the graph itself. */
+  useEffect(() => {
+    observabilityApi.getNeo4jHealth()
+      .then((res: { details?: { sync?: { pending?: number; sending?: number; sent?: number; failed?: number } } }) => {
+        if (!liveRef.current) return;
+        const sync = res?.details?.sync;
+        if (!sync || typeof sync.pending !== 'number') return;
+        setSyncBacklog({ pending: sync.pending, sending: sync.sending ?? 0, sent: sync.sent ?? 0, failed: sync.failed ?? 0 });
+      })
+      .catch(() => { /* silent — see state's own docblock */ });
+  }, [tenantId]);
 
   /* ------------------------------------------------------------- expansion */
 
@@ -476,6 +580,74 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
     if (node) void select(node);
   }, [nodes, select]);
 
+  /* ------------------------------------------------------- path-finding */
+
+  const clearPath = useCallback(() => {
+    setPathMode(false);
+    setPathFrom(null);
+    setPathResult(null);
+  }, []);
+
+  const findPath = useCallback(async (from: GraphNode, to: GraphNode) => {
+    setPathLoading(true);
+    setPathResult(null);
+
+    try {
+      const result = await graphApi.path(tenantId, from.label, from.id, to.label, to.id);
+      if (!liveRef.current) return;
+
+      // A found route may name entities this screen has not loaded yet
+      // (path-finding can reach outside the currently-expanded view) — merge
+      // them in exactly like an expansion would, rather than referencing a
+      // node the canvas has never seen.
+      if (result.found) merge(result);
+
+      setPathResult(result);
+      setPathFrom(null);
+      setPathMode(false);
+    } catch (e: any) {
+      if (!liveRef.current) return;
+      setPathResult({
+        found: false,
+        from: { label: from.label, id: from.id },
+        to: { label: to.label, id: to.id },
+        maxHops: 4,
+        nodes: [], edges: [], truncated: [], nodeCount: 0, edgeCount: 0, nodeBudget: 0,
+        error: e?.message ?? 'Could not reach the server to find a path.',
+      });
+      setPathFrom(null);
+      setPathMode(false);
+    } finally {
+      if (liveRef.current) setPathLoading(false);
+    }
+  }, [tenantId, merge]);
+
+  /**
+   * The canvas's own onSelect, routed through path mode when it is armed.
+   * Normal selection (opening the detail panel) is unaffected when path mode
+   * is off, which is the overwhelming majority of the time this screen is
+   * used — path-finding is an opt-in mode, never a change to how clicking a
+   * node already works.
+   */
+  const handleNodeClick = useCallback((node: GraphNode) => {
+    if (!pathMode) { void select(node); return; }
+
+    if (!pathFrom) {
+      setPathFrom(node);
+      return;
+    }
+
+    if (node.key === pathFrom.key) return; // same node twice — wait for a different one
+
+    void findPath(pathFrom, node);
+  }, [pathMode, pathFrom, select, findPath]);
+
+  /** Nodes/edges to spotlight while a path result is on screen — everything else dims. */
+  const pathHighlightKeys = useMemo(() => {
+    if (!pathResult?.found) return null;
+    return new Set(pathResult.nodes.map((n) => n.key));
+  }, [pathResult]);
+
   /* ------------------------------------------------- focus from elsewhere */
 
   const focusRef = useRef<string | null>(null);
@@ -576,6 +748,17 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
   );
 
   const dimmedKeys = useMemo(() => {
+    // A found path spotlights itself: everything not on the route dims,
+    // overriding the family/relationship filters while it is on screen —
+    // the point of asking for a path is to see just that route.
+    if (pathHighlightKeys) {
+      const dimmed = new Set<string>();
+      for (const node of nodeList) {
+        if (!pathHighlightKeys.has(node.key)) dimmed.add(node.key);
+      }
+      return dimmed;
+    }
+
     const dimmed = new Set<string>();
     const visibleEdgeFamilies = edgeFilter;
 
@@ -596,7 +779,7 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
     }
 
     return dimmed;
-  }, [nodeList, edgeList, nodeFilter, edgeFilter, rootKey]);
+  }, [nodeList, edgeList, nodeFilter, edgeFilter, rootKey, pathHighlightKeys]);
 
   const selectedNode = selectedKey ? nodes.get(selectedKey) ?? null : null;
   const selectedEdges = useMemo(
@@ -640,10 +823,48 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
           <>
             {organizationName ? <strong>{organizationName}</strong> : 'This organization'} and everything the connected
             source systems record about it. Every node is a row; every edge names the column that joins them.
+            {source && (
+              // Phase 3 Centralized KG — which store answered this read,
+              // always visible, never left for the reader to assume.
+              <span
+                className="gx-source-badge"
+                title={source === 'neo4j'
+                  ? 'This graph was read live from Neo4j.'
+                  : 'This graph was read from the MySQL projection — this installation’s active default (see ADR-008). Neo4j is populated but not yet the active read source.'}
+              >
+                Source: {source === 'neo4j' ? 'Neo4j' : 'MySQL'}
+              </span>
+            )}
+            {syncBacklog && (
+              // Secondary to the Source badge on purpose — this answers "how
+              // stale is the other store", not "which store answered this read".
+              <span
+                className="gx-source-badge"
+                title={syncBacklog.pending === 0
+                  ? 'Every SQL-to-Neo4j outbox fact for this tenant has been drained.'
+                  : `${syncBacklog.pending.toLocaleString()} fact(s) captured from SQL are still queued to reach Neo4j (hpbrain_kg_graph_outbox).`}
+              >
+                Neo4j sync: {syncBacklog.pending === 0 ? 'up to date' : `${syncBacklog.pending.toLocaleString()} pending`}
+              </span>
+            )}
           </>
         )}
         actions={(
           <HeaderActions>
+            <button
+              type="button"
+              className={`u-btn u-btn-secondary${pathMode || pathResult ? ' gx-btn--on' : ''}`}
+              onClick={() => {
+                if (pathMode || pathResult) { clearPath(); return; }
+                setPathMode(true);
+                setPathFrom(null);
+              }}
+              aria-pressed={pathMode || !!pathResult}
+              title="Pick two entities on the canvas to find the shortest route between them"
+            >
+              <Route size={14} aria-hidden="true" />
+              Find path
+            </button>
             <button
               type="button"
               className={`u-btn u-btn-secondary${showFilters ? ' gx-btn--on' : ''}`}
@@ -694,8 +915,8 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
       >
         <div className="gx-modes" role="group" aria-label="How to draw the graph">
           {([
+            ['radial', 'Graph View', Orbit],
             ['hierarchy', 'Intelligence Flow', GitBranch],
-            ['radial', 'Data Relationships', Orbit],
             ['sunburst', 'Composition', PieChart],
             ['bars', 'Bar Chart', BarChart3],
           ] as const).map(([value, label, Icon]) => (
@@ -706,8 +927,8 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
               onClick={() => setViewMode(value)}
               aria-pressed={viewMode === value}
               title={
-                value === 'hierarchy' ? 'Left to right, organization to intelligence — how this data becomes an insight'
-                  : value === 'radial' ? 'Rings around the organization — compact for wide graphs'
+                value === 'radial' ? 'A glowing node-and-relationship canvas — coloured per real label, click to expand'
+                  : value === 'hierarchy' ? 'Left to right, organization to intelligence — how this data becomes an insight'
                     : value === 'sunburst' ? 'One ring per hop — which branch is most of this organization'
                       : 'Counts as bars — for how many rather than what connects to what'
               }
@@ -791,7 +1012,30 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
 
       {truncations.length > 0 && <DataQualityPanel truncations={truncations} />}
 
-      <div className={`gx-stage${selectedNode ? ' gx-stage--panelled' : ''}${viewMode === 'bars' ? ' gx-stage--bars' : ''}`}>
+      {(pathMode || pathLoading || pathResult) && (
+        <PathStatusPanel
+          armed={pathMode}
+          from={pathFrom}
+          loading={pathLoading}
+          result={pathResult}
+          onCancel={clearPath}
+        />
+      )}
+
+      {/*
+        THE FOUR DRAWING MODES — Graph View, Intelligence Flow, Composition,
+        Bar Chart — carry their OWN theme here, independent of whatever the
+        rest of the app's own light/dark Settings is currently set to.
+        data-theme applies on "any ancestor" per the design system itself, so
+        scoping it to just the stage (not the whole screen's header, filters
+        or legend above it) themes exactly these four pictures and everything
+        token-driven inside them — the cards, the rings, the bars, the detail
+        panel — without touching the app-wide theme a reader chose elsewhere.
+      */}
+      <div
+        className={`gx-stage${selectedNode ? ' gx-stage--panelled' : ''}${viewMode === 'bars' ? ' gx-stage--bars' : ''}`}
+        data-theme="light"
+      >
         {loading ? (
           <div className="gx-loading" role="status">
             <Loader2 size={22} className="gx-spin" aria-hidden="true" />
@@ -828,7 +1072,27 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
             selectedKey={selectedKey}
             dimmedKeys={dimmedKeys}
             organizationName={organizationName}
-            onSelect={(node) => { void select(node); }}
+            onSelect={handleNodeClick}
+          />
+        ) : viewMode === 'radial' ? (
+          <GraphOrbCanvas
+            nodes={nodeList}
+            edges={edgeList}
+            rootKey={rootKey}
+            selectedKey={selectedKey}
+            dimmedKeys={dimmedKeys}
+            expandedKeys={expandedKeys}
+            busyKey={busyKey}
+            onSelect={handleNodeClick}
+            onExpand={(node) => { void expand(node); }}
+            onCollapse={collapse}
+            onClearFocus={() => { setSelectedKey(null); setDetail(null); }}
+            onExpandAll={() => { void expandAll(); }}
+            onCollapseAll={collapseAll}
+            expandAllBusy={bulkBusy}
+            fitToken={fitToken}
+            focusToken={focusToken}
+            organizationName={organizationName}
           />
         ) : (
           <GraphCanvas
@@ -840,7 +1104,7 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
             dimmedKeys={dimmedKeys}
             expandedKeys={expandedKeys}
             busyKey={busyKey}
-            onSelect={(node) => { void select(node); }}
+            onSelect={handleNodeClick}
             onExpand={(node) => { void expand(node); }}
             fitToken={fitToken}
             focusToken={focusToken}
@@ -867,7 +1131,7 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
         )}
       </div>
 
-      <Legend available={available} />
+      <Legend available={available} nodes={nodeList} />
     </div>
   );
 }
@@ -994,8 +1258,12 @@ function FilterBar({
   );
 }
 
-/** The legend, restricted to the families this organization actually produces. */
-function Legend({ available }: { available: GraphAvailability | null }) {
+/**
+ * The legend, restricted to the families this organization actually
+ * produces — now with the count of nodes ON SCREEN for each ("Person 374"),
+ * not just a swatch and a name.
+ */
+function Legend({ available, nodes }: { available: GraphAvailability | null; nodes: GraphNode[] }) {
   if (!available) return null;
 
   const shown: NodeFamily[] = NODE_FAMILIES.filter((family) => {
@@ -1006,12 +1274,16 @@ function Legend({ available }: { available: GraphAvailability | null }) {
     return available.signals || available.evidence || available.recommendations || available.capabilities;
   });
 
+  const countByFamily = new Map<NodeFamily, number>();
+  for (const node of nodes) countByFamily.set(node.family, (countByFamily.get(node.family) ?? 0) + 1);
+
   return (
     <div className="gx-legend">
       {shown.map((family) => (
         <span className="gx-legend__item" key={family}>
           <span className="gx-legend__dot" style={{ background: FAMILY_COLOR[family] }} aria-hidden="true" />
           {FAMILY_LABEL[family]}
+          {countByFamily.has(family) && <span className="gx-legend__count">{countByFamily.get(family)!.toLocaleString()}</span>}
         </span>
       ))}
       <span className="gx-legend__item gx-legend__item--muted">

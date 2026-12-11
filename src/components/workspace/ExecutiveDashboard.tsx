@@ -14,6 +14,21 @@ import './OrganizationIntelligence.css';
 import { operationsApi } from '../../api/operations';
 import type { OperationsOverview } from '../../api/operations';
 import { InsightsPanel, ScorecardPanel, TrendChart } from './OperationalIntelligencePanels';
+import { decisionIntelligenceApi } from '../../api/intelligence';
+import type { GraphRagNarrativeResult } from '../graph/GraphRagNarrativePanel';
+import { GraphRagNarrativePanel } from '../graph/GraphRagNarrativePanel';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
+
+/**
+ * Phase 8 — AnalyticsController::executiveGraphBriefing()'s response isn't
+ * exported from api/intelligence.ts (that file keeps its requests loosely
+ * typed), so the shape GraphRagNarrativePanel needs is named here instead of
+ * widening that file for one caller.
+ */
+interface ExecutiveGraphBriefing extends GraphRagNarrativeResult {
+  nodeCount: number;
+  truncated: { kind: string; shown: number; total: number; reason: string }[];
+}
 
 /**
  * Executive Dashboard — "Where is this organization, and what should it do next?"
@@ -37,7 +52,7 @@ import { InsightsPanel, ScorecardPanel, TrendChart } from './OperationalIntellig
  * recommendations, each derived from a specific detected gap or risk, each carrying
  * its evidence, its confidence, a labelled benefit and one next action.
  */
-export default function ExecutiveDashboard({ tenantId, onViewEso }: { tenantId: string; onViewEso?: (esoId: string) => void }) {
+export default function ExecutiveDashboard({ tenantId, onViewEso, onExploreModuleInGraph }: { tenantId: string; onViewEso?: (esoId: string) => void; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void }) {
   const [state, setState] = useState<OrganizationalState | null>(null);
   const [recommendations, setRecommendations] = useState<RecommendationsResponse | null>(null);
   const [gaps, setGaps] = useState<GapsResponse | null>(null);
@@ -117,8 +132,30 @@ export default function ExecutiveDashboard({ tenantId, onViewEso }: { tenantId: 
         icon={<Gauge />}
         question="A decision-oriented view of organizational performance, risk and opportunity."
         meta={state}
-        actions={<Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>}
+        actions={(
+          <>
+            <Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
+          </>
+        )}
       />
+
+      {/*
+        Phase 8 — AnalyticsController::executiveGraphBriefing(). A real,
+        built, tested graph-grounded narrative that had zero frontend
+        callers before this — found by this project's own KG/CG/RAG status
+        audit as an orphaned capability, the same pattern as Memory's
+        decisionLineage. Billed, so never fetched until this button is
+        clicked.
+      */}
+      <Panel title="Graph-grounded briefing" hint="Grounded on this organization's own intelligence graph, not a plain summary of the figures above.">
+        <GraphRagNarrativePanel<ExecutiveGraphBriefing>
+          label="Generate graph-grounded briefing"
+          loadingLabel="Reading the intelligence graph…"
+          fetch={() => decisionIntelligenceApi.getExecutiveGraphBriefing(tenantId)}
+          renderMeta={(result) => <span className="kb-tag">{result.nodeCount} graph nodes read</span>}
+        />
+      </Panel>
 
       {/*
         WHAT THE ORGANIZATION'S OWN RECORDS SAY, before the loop's own state.

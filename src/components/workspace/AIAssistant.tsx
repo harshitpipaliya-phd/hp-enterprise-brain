@@ -6,8 +6,12 @@ import { api } from '../../api/intelligence';
 import { graphApi } from '../../api/graph';
 import { conversationApi } from '../../api/conversation';
 import { aiApi } from '../../api/ai';
+import { contextGraphApi, isContextGraphSubjectType, type ContextGraphResponse } from '../../api/contextGraph';
+import { knowledgeAskApi, type KnowledgeAskResponse } from '../../api/knowledgeAsk';
 import { useTheme } from '../../hooks/useTheme';
 import { contextPayload, type ScreenObject } from '../../utils/screenContext';
+import { ExploreInGraphButton } from '../graph/ExploreInGraphButton';
+import ConfidenceIndicator from '../rcl/ConfidenceIndicator';
 
 interface SearchResult {
   source: 'business' | 'graph';
@@ -70,7 +74,11 @@ const STATUS_COLOR: Record<string, string> = {
  * questions are scoped to a selected result and persisted through the existing
  * conversation backend, while AI operation history remains read-only.
  */
-export default function AIAssistant({ tenantId, context }: { tenantId: string; context?: ScreenObject | null }) {
+export default function AIAssistant({ tenantId, context, onExploreInGraph }: {
+  tenantId: string;
+  context?: ScreenObject | null;
+  onExploreInGraph?: (label: string, id: string) => void;
+}) {
   const theme = useTheme();
   const [tab, setTab] = useState<AssistantTab>('context');
 
@@ -394,7 +402,14 @@ export default function AIAssistant({ tenantId, context }: { tenantId: string; c
             </div>
           </section>
 
-          <ContextPanel theme={theme} selectedResult={selectedResult} selectedEvidence={selectedEvidence} onOpenConversation={() => setTab('conversation')} />
+          <ContextPanel
+            theme={theme}
+            selectedResult={selectedResult}
+            selectedEvidence={selectedEvidence}
+            onOpenConversation={() => setTab('conversation')}
+            tenantId={tenantId}
+            onExploreInGraph={onExploreInGraph}
+          />
         </div>
       )}
 
@@ -582,13 +597,74 @@ function TabButton({ active, onClick, icon, children }: { active: boolean; onCli
 }
 
 function ContextPanel({
-  theme, selectedResult, selectedEvidence, onOpenConversation,
+  theme, selectedResult, selectedEvidence, onOpenConversation, tenantId, onExploreInGraph,
 }: {
   theme: ReturnType<typeof useTheme>;
   selectedResult: SearchResult | null;
   selectedEvidence: string[];
   onOpenConversation: () => void;
+  tenantId: string;
+  onExploreInGraph?: (label: string, id: string) => void;
 }) {
+  const [contextGraph, setContextGraph] = useState<ContextGraphResponse | null>(null);
+  const [contextGraphLoading, setContextGraphLoading] = useState(false);
+  const [contextGraphError, setContextGraphError] = useState<{ status: number; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!selectedResult || !isContextGraphSubjectType(selectedResult.entityType)) {
+      setContextGraph(null);
+      setContextGraphError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setContextGraphLoading(true);
+    setContextGraphError(null);
+
+    contextGraphApi.show(tenantId, selectedResult.entityType, selectedResult.id)
+      .then((data) => { if (!cancelled) setContextGraph(data); })
+      .catch((e: any) => {
+        if (cancelled) return;
+        setContextGraph(null);
+        setContextGraphError({ status: e.status ?? 0, message: e.responseJson?.error ?? e.message });
+      })
+      .finally(() => { if (!cancelled) setContextGraphLoading(false); });
+
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenantId, selectedResult?.entityType, selectedResult?.id]);
+
+  const [askQuery, setAskQuery] = useState('');
+  const [askLoading, setAskLoading] = useState(false);
+  const [askResult, setAskResult] = useState<KnowledgeAskResponse | null>(null);
+  const [askError, setAskError] = useState<string | null>(null);
+
+  // An answer about the PREVIOUS subject lingering under a NEWLY selected one
+  // is the one bug this reset exists to prevent.
+  useEffect(() => {
+    setAskQuery('');
+    setAskResult(null);
+    setAskError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedResult?.entityType, selectedResult?.id]);
+
+  const askGroundedQuestion = async () => {
+    if (!askQuery.trim() || !selectedResult) return;
+    setAskLoading(true);
+    setAskError(null);
+    setAskResult(null);
+    try {
+      const options = isContextGraphSubjectType(selectedResult.entityType)
+        ? { subjectType: selectedResult.entityType, subjectId: selectedResult.id }
+        : {};
+      setAskResult(await knowledgeAskApi.ask(tenantId, askQuery.trim(), options));
+    } catch (e: any) {
+      setAskError(e.message);
+    } finally {
+      setAskLoading(false);
+    }
+  };
+
   return (
     <aside style={{ padding: 14, borderRadius: 8, border: `1px solid ${theme.border}`, backgroundColor: theme.surface, alignSelf: 'start' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
@@ -610,10 +686,158 @@ function ContextPanel({
             <div style={{ fontSize: 11, color: theme.textMuted, textTransform: 'uppercase' }}>Evidence citations available</div>
             <div style={{ marginTop: 4 }}>{selectedEvidence.length ? selectedEvidence.join(', ') : 'None displayed by this result'}</div>
           </div>
+
+          {isContextGraphSubjectType(selectedResult.entityType) && (
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 11, color: theme.textMuted, textTransform: 'uppercase', marginBottom: 6 }}>Context Graph</div>
+
+              {contextGraphLoading && <p style={{ color: theme.textMuted, fontSize: 12 }}>Loading context graph…</p>}
+
+              {contextGraphError && (
+                <div style={{ padding: 8, borderRadius: 6, border: `1px solid ${theme.border}`, fontSize: 12, color: 'var(--status-warn)' }}>
+                  {contextGraphError.status === 503
+                    ? 'Context graph is temporarily unavailable.'
+                    : contextGraphError.status === 422
+                      ? 'This entity type does not support a context graph.'
+                      : `Could not load context graph: ${contextGraphError.message}`}
+                </div>
+              )}
+
+              {!contextGraphLoading && !contextGraphError && contextGraph && (
+                <ContextGraphSummary theme={theme} data={contextGraph} onExploreInGraph={onExploreInGraph} />
+              )}
+            </div>
+          )}
+
+          <div style={{ marginTop: 4, paddingTop: 12, borderTop: `1px solid ${theme.border}`, marginBottom: 12 }}>
+            <div style={{ fontSize: 11, color: theme.textMuted, textTransform: 'uppercase', marginBottom: 6 }}>
+              Grounded Q&amp;A (one-shot, not saved)
+            </div>
+            <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+              <input
+                value={askQuery}
+                onChange={(e) => setAskQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && askGroundedQuestion()}
+                placeholder="Ask a grounded question about this context…"
+                style={{ flex: 1, padding: 8, borderRadius: 6, border: `1px solid ${theme.border}`, backgroundColor: theme.surface, color: theme.text, fontSize: 12 }}
+              />
+              <button onClick={askGroundedQuestion} disabled={!askQuery.trim() || askLoading}>
+                {askLoading ? '…' : 'Ask'}
+              </button>
+            </div>
+            {askError && <p style={{ color: 'var(--status-crit)', fontSize: 12 }}>{askError}</p>}
+            {askResult && <GroundedAnswer theme={theme} result={askResult} />}
+          </div>
+
           <button onClick={onOpenConversation} style={{ width: '100%' }}>Ask About This Context</button>
         </>
       )}
     </aside>
+  );
+}
+
+function ContextGraphSummary({ theme, data, onExploreInGraph }: {
+  theme: ReturnType<typeof useTheme>;
+  data: ContextGraphResponse;
+  onExploreInGraph?: (label: string, id: string) => void;
+}) {
+  const { identity, activity, relationships, history } = data.layers;
+
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <div>
+        <div style={{ fontSize: 10, color: theme.textMuted, textTransform: 'uppercase', marginBottom: 2 }}>Identity</div>
+        {identity ? (
+          <>
+            <div style={{ fontSize: 13 }}>{identity.node.title}{identity.node.subtitle ? ` — ${identity.node.subtitle}` : ''}</div>
+            {identity.facts.slice(0, 4).map((f, i) => (
+              <div key={i} style={{ fontSize: 11, color: theme.textMuted }}>{f.label}: {f.value ?? '—'}</div>
+            ))}
+          </>
+        ) : (
+          <p style={{ color: theme.textMuted, fontSize: 12, margin: 0 }}>No identity data found in the graph for this subject.</p>
+        )}
+      </div>
+
+      <div>
+        <div style={{ fontSize: 10, color: theme.textMuted, textTransform: 'uppercase', marginBottom: 2 }}>Recent Activity</div>
+        {activity.length === 0 ? (
+          <p style={{ color: theme.textMuted, fontSize: 12, margin: 0 }}>No recent activity.</p>
+        ) : (
+          <div style={{ display: 'grid', gap: 4 }}>
+            {activity.slice(0, 5).map((a) => (
+              <div key={`${a.label}-${a.id}`} style={{ fontSize: 12 }}>
+                <span style={{ fontSize: 10, color: theme.textMuted, textTransform: 'uppercase' }}>{a.label}</span> {a.summary}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <div style={{ fontSize: 10, color: theme.textMuted, textTransform: 'uppercase', marginBottom: 4 }}>Relationships</div>
+        <div style={{ fontSize: 12, color: theme.textMuted, marginBottom: 6 }}>
+          {relationships.nodes.length} nodes · {relationships.edges.length} edges in the reasoning trail
+        </div>
+        <ExploreInGraphButton label={data.subjectType} id={data.subjectId} entityName={identity?.node.title} onExplore={onExploreInGraph} />
+      </div>
+
+      <div>
+        <div style={{ fontSize: 10, color: theme.textMuted, textTransform: 'uppercase', marginBottom: 2 }}>History</div>
+        {history.length === 0 ? (
+          <p style={{ color: theme.textMuted, fontSize: 12, margin: 0 }}>No recorded outcomes yet.</p>
+        ) : (
+          <div style={{ display: 'grid', gap: 4 }}>
+            {history.slice(0, 5).map((h) => (
+              <div key={`${h.type}-${h.id}`} style={{ fontSize: 12 }}>
+                <span style={{ fontSize: 10, color: theme.textMuted, textTransform: 'uppercase' }}>{h.type}</span> {h.summary}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function GroundedAnswer({ theme, result }: { theme: ReturnType<typeof useTheme>; result: KnowledgeAskResponse }) {
+  if (result.answerStatus === 'ai_not_configured') {
+    return <p style={{ color: theme.textMuted, fontSize: 12 }}>AI is not configured for this installation.</p>;
+  }
+  if (result.answerStatus === 'ai_call_failed') {
+    return <p style={{ color: 'var(--status-crit)', fontSize: 12 }}>The AI call failed. Try again.</p>;
+  }
+  if (result.answerStatus === 'ai_response_not_json') {
+    return <p style={{ color: 'var(--status-warn)', fontSize: 12 }}>The model's response could not be parsed.</p>;
+  }
+
+  return (
+    <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${theme.border}`, backgroundColor: 'var(--surface-ground)' }}>
+      {result.answerStatus === 'ok_no_evidence' && (
+        <div style={{ fontSize: 11, color: 'var(--status-warn)', marginBottom: 6 }}>
+          No supporting evidence was found — treat this answer with caution.
+        </div>
+      )}
+      <div style={{ fontSize: 13, whiteSpace: 'pre-wrap', marginBottom: 8 }}>{result.answer}</div>
+      {!!result.sources?.length && (
+        <>
+          <div style={{ fontSize: 10, color: theme.textMuted, textTransform: 'uppercase', marginBottom: 4 }}>
+            Sources ({result.sources.length})
+          </div>
+          <div style={{ display: 'grid', gap: 6 }}>
+            {result.sources.map((s) => (
+              <div key={`${s.type}-${s.id}`} style={{ padding: 8, borderRadius: 6, border: `1px solid ${theme.border}`, backgroundColor: theme.surface }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <span style={{ fontSize: 10, color: theme.textMuted, textTransform: 'uppercase' }}>{s.type} · {s.id}</span>
+                  <ConfidenceIndicator confidence={s.score} />
+                </div>
+                <div style={{ fontSize: 12, color: theme.textMuted }}>{s.excerpt}</div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Database, Search } from 'lucide-react';
-import { PageHeader } from '../../ui';
+import { HeaderActions, PageHeader } from '../../ui';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import { organizationalMemoryApi } from '../../api/organizationalMemory';
 import type {
   MemoryDetailData,
@@ -47,9 +48,12 @@ import '../knowledge/knowledge.css';
 export default function MemoryScreen({
   tenantId,
   onNavigate,
+  onExploreModuleInGraph,
 }: {
   tenantId: string;
   onNavigate?: (view: string) => void;
+  /** Phase 4 Decentralized Knowledge Graph. */
+  onExploreModuleInGraph?: () => void;
 }) {
   const [summary, setSummary] = useState<MemorySummary | null>(null);
   const [page, setPage] = useState<MemoryPage | null>(null);
@@ -147,6 +151,7 @@ export default function MemoryScreen({
           <ErrorState message={detailError} onRetry={() => setOpenId(openId)} />
         ) : detail ? (
           <MemoryDetail
+            tenantId={tenantId}
             memory={detail}
             actions={{
               onDecision: onNavigate ? () => onNavigate('decisionintel') : undefined,
@@ -173,6 +178,11 @@ export default function MemoryScreen({
         icon={<Database />}
         title="Organizational Memory"
         description="What the organization has learned from experience."
+        actions={(
+          <HeaderActions>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
+          </HeaderActions>
+        )}
       />
 
       {summary && (

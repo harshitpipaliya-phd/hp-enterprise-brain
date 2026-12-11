@@ -5,6 +5,7 @@ import { decisionIntelligenceApi } from '../../api/intelligence';
 import { EmptyState, ErrorState, LoadingState } from '../shared/States';
 import { badgeTone, formatDateTime, formatNumber, formatPercent } from './intelligenceShared';
 import { HeaderActions, PageHeader } from '../../ui';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import './IntelligenceSuite.css';
 import { operationsApi } from '../../api/operations';
 import type { LoopMetrics } from '../../api/operations';
@@ -12,7 +13,7 @@ import { DistributionPanel } from './OperationalIntelligencePanels';
 
 type DeliberationOverview = any;
 
-export default function DeliberationWorkspace({ tenantId }: { tenantId: string }) {
+export default function DeliberationWorkspace({ tenantId, onExploreModuleInGraph }: { tenantId: string; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void }) {
   const [data, setData] = useState<DeliberationOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -194,6 +195,7 @@ export default function DeliberationWorkspace({ tenantId }: { tenantId: string }
             <button type="button" className="u-btn u-btn-secondary" onClick={() => load({ background: true })} disabled={refreshing}>
               <RefreshCw size={15} aria-hidden="true" /> {refreshing ? 'Refreshing…' : 'Refresh'}
             </button>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
           </HeaderActions>
         )}
         aside={(

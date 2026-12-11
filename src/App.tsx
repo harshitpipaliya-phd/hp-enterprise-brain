@@ -1,6 +1,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import type { GraphFocus } from './components/graph/graphTypes';
+import type { GraphFocus, NodeFamily } from './components/graph/graphTypes';
+import { MODULE_GRAPH_SCOPE } from './components/graph/moduleGraphScope';
 // Keep the authenticated shell small: each major screen loads only when that
 // view is opened, while the sidebar/header remain mounted during chunk fetches.
 const ORGANIZATION_LIST = () => import('./components/organization/OrganizationList');
@@ -170,6 +171,16 @@ function AuthenticatedApp() {
     the correct default.
   */
   const [graphFocus, setGraphFocus] = useState<GraphFocus | null>(null);
+  /**
+   * Phase 4 Decentralized Knowledge Graph — which module's scope to open
+   * Graph Explorer with, carried across exactly one navigation to 'graph'
+   * the same way graphFocus carries a single entity. Mutually exclusive with
+   * graphFocus in practice (a module-scoped open names no single node), but
+   * kept as its own piece of state rather than folded into GraphFocus's
+   * shape, since "scope the whole module" and "focus one entity" are
+   * different asks GraphExplorer already takes as different props.
+   */
+  const [graphScope, setGraphScope] = useState<{ initialInclude?: string[]; initialNodeFamilies?: NodeFamily[] } | null>(null);
   /**
    * The ESO a recommendation asked to open, carried across the navigation.
    *
@@ -474,7 +485,7 @@ function AuthenticatedApp() {
     );
   }
 
-  const navigate = (v: View, org?: Organization, focus?: GraphFocus | null) => {
+  const navigate = (v: View, org?: Organization, focus?: GraphFocus | null, scope?: { initialInclude?: string[]; initialNodeFamilies?: NodeFamily[] } | null) => {
     globalLoading.navigationStarted();
     if (navigationFinishTimer.current !== null) window.clearTimeout(navigationFinishTimer.current);
     navigationFinishTimer.current = window.setTimeout(() => {
@@ -524,6 +535,12 @@ function AuthenticatedApp() {
     // graph — the sidebar, the command palette, a reload — opens on the
     // organization.
     setGraphFocus(v === 'graph' ? (focus ?? null) : null);
+    // Same rule for a module scope, same shape as focus just above: a
+    // navigation that does not explicitly carry one (the sidebar, "Explore in
+    // Graph", a reload) clears it, so a stale scope from a previous module
+    // visit can never leak into a plain "open the graph" or a single-entity
+    // focus.
+    setGraphScope(v === 'graph' ? (scope ?? null) : null);
     if (v !== 'esolibrary') setEsoFocus(null);
     if (v !== 'signalchain') setChainSignalId(null);
 
@@ -539,6 +556,15 @@ function AuthenticatedApp() {
    * tenant simply does not resolve, and the graph opens on the organization.
    */
   const exploreInGraph = (label: string, id: string) => navigate('graph', selected ?? undefined, { label, id });
+
+  /**
+   * Phase 4 Decentralized Knowledge Graph — "View module graph", from any
+   * screen whose module has a real scope in MODULE_GRAPH_SCOPE. Opens the
+   * SAME Graph Explorer the sidebar and "Explore in Graph" use, pre-scoped
+   * to this module rather than focused on one entity — no second graph
+   * screen, no second API.
+   */
+  const exploreModuleInGraph = (view: string) => navigate('graph', selected ?? undefined, null, MODULE_GRAPH_SCOPE[view] ?? {});
 
   /**
    * Open one executable object from wherever it was referenced.
@@ -695,7 +721,7 @@ function AuthenticatedApp() {
         {/* Module AI Stack: an admin-only toggle above the eighteen module screens that
             carry one (components/ai-stack/moduleViews.ts). Renders the screen alone
             everywhere else. Keyed by the boundary above, so it resets per view. */}
-        <ModuleAiStackFrame view={view} userRole={userRole}>
+        <ModuleAiStackFrame view={view} userRole={userRole} tenantId={selected?.tenantId}>
             {error && (
               <Alert tone="danger" title="Workspace data is partially unavailable">
                 {error}
@@ -760,6 +786,7 @@ function AuthenticatedApp() {
                   onUpdated: (org: Organization) => { setSelected(org); saveSession({ organization: org }); showToast('success', 'Organization updated'); },
                   onArchive: () => navigate('archive', selected),
                   onExploreInGraph: exploreInGraph,
+                  onExploreModuleInGraph: () => exploreModuleInGraph('home'),
                   onOpenDepartment: viewDepartment,
                 }}
               />
@@ -807,6 +834,7 @@ function AuthenticatedApp() {
                   onUpdated: (org: Organization) => { setSelected(org); saveSession({ organization: org }); showToast('success', 'Organization updated'); },
                   onArchive: () => navigate('archive', selected),
                   onExploreInGraph: exploreInGraph,
+                  onExploreModuleInGraph: () => exploreModuleInGraph('home'),
                   onOpenDepartment: viewDepartment,
                 }}
               />
@@ -824,6 +852,7 @@ function AuthenticatedApp() {
                     setPeopleDepartmentId(departmentId);
                   },
                   onExploreInGraph: exploreInGraph,
+                  onExploreModuleInGraph: () => exploreModuleInGraph('departments'),
                   // The department intelligence screen's blind-spot fixes route
                   // out of Departments entirely — into Ingestion, Signals or
                   // Capabilities — so they need the shell's own navigator.
@@ -837,14 +866,14 @@ function AuthenticatedApp() {
               <LazyView
                 label="People"
                 loader={PERSON_APP}
-                props={{ organization: selected, initialDepartmentId: peopleDepartmentId, initialPersonId: openPersonId, onBack: () => navigate('details', selected), onExploreInGraph: exploreInGraph, onNavigate: (v: string) => navigate(v as View, selected), onObjectChange: setScreenObject }}
+                props={{ organization: selected, initialDepartmentId: peopleDepartmentId, initialPersonId: openPersonId, onBack: () => navigate('details', selected), onExploreInGraph: exploreInGraph, onExploreModuleInGraph: () => exploreModuleInGraph('people'), onNavigate: (v: string) => navigate(v as View, selected), onObjectChange: setScreenObject }}
               />
             )}
             {view === 'capabilities' && selected && (
               <LazyView
                 label="Capabilities"
                 loader={CAPABILITY_APP}
-                props={{ organization: selected, onBack: () => navigate('details', selected) }}
+                props={{ organization: selected, onBack: () => navigate('details', selected), onExploreModuleInGraph: () => exploreModuleInGraph('capabilities') }}
               />
             )}
             {view === 'signalchain' && selected && chainSignalId && (
@@ -858,7 +887,7 @@ function AuthenticatedApp() {
               <LazyView
                 label="Signals"
                 loader={SIGNAL_DASHBOARD}
-                props={{ tenantId: selected.tenantId, onNavigate: (v: View) => navigate(v, selected), onExploreInGraph: exploreInGraph, onOpenChain: viewChain }}
+                props={{ tenantId: selected.tenantId, onNavigate: (v: View) => navigate(v, selected), onExploreInGraph: exploreInGraph, onExploreModuleInGraph: () => exploreModuleInGraph('signals'), onOpenChain: viewChain }}
               />
             )}
             {view === 'cases' && selected && (
@@ -886,13 +915,13 @@ function AuthenticatedApp() {
               <LazyView label="Analytics" loader={DECISION_ANALYTICS_PANEL} props={{ tenantId: selected.tenantId, onViewEso: viewEso }} />
             )}
             {view === 'executive' && selected && (
-              <LazyView label="Executive Dashboard" loader={EXECUTIVE_DASHBOARD} props={{ tenantId: selected.tenantId, onViewEso: viewEso }} />
+              <LazyView label="Executive Dashboard" loader={EXECUTIVE_DASHBOARD} props={{ tenantId: selected.tenantId, onViewEso: viewEso, onExploreModuleInGraph: () => exploreModuleInGraph('executive') }} />
             )}
             {view === 'graph' && selected && (
               <LazyView
                 label="Graph Explorer"
                 loader={GRAPH_EXPLORER}
-                props={{ tenantId: selected.tenantId, organizationName: selected.name, focus: graphFocus, onNavigate: (v: View) => navigate(v, selected), onOpenDepartment: viewDepartment, onOpenPerson: viewPerson, onOpenCase: viewCase, onOpenChain: viewChain }}
+                props={{ tenantId: selected.tenantId, organizationName: selected.name, focus: graphFocus, initialInclude: graphScope?.initialInclude, initialNodeFamilies: graphScope?.initialNodeFamilies, onNavigate: (v: View) => navigate(v, selected), onOpenDepartment: viewDepartment, onOpenPerson: viewPerson, onOpenCase: viewCase, onOpenChain: viewChain }}
               />
             )}
             {view === 'personprofile' && selected && (
@@ -905,7 +934,7 @@ function AuthenticatedApp() {
               <LazyView
                 label="Evidence"
                 loader={EVIDENCE_WORKSPACE}
-                props={{ tenantId: selected.tenantId, onNavigate: (v: View) => navigate(v, selected) }}
+                props={{ tenantId: selected.tenantId, onNavigate: (v: View) => navigate(v, selected), onExploreModuleInGraph: () => exploreModuleInGraph('evidence') }}
               />
             )}
             {(view === 'aiassistant' || view === 'search' || view === 'copilot' || view === 'aiworkspace') && selected && (
@@ -915,7 +944,7 @@ function AuthenticatedApp() {
                 FOR the Assistant. So arriving here from a person's profile
                 carries that person; arriving from the sidebar carries null.
               */
-              <LazyView label="AI Assistant" loader={AI_ASSISTANT} props={{ tenantId: selected.tenantId, context: screenObject }} />
+              <LazyView label="AI Assistant" loader={AI_ASSISTANT} props={{ tenantId: selected.tenantId, context: screenObject, onExploreInGraph: exploreInGraph }} />
             )}
             {/* Suspense sits INSIDE the content region, so the sidebar and
                 header stay mounted and interactive while the chunk downloads —
@@ -932,7 +961,7 @@ function AuthenticatedApp() {
               <LazyView label="Tasks" loader={TASK_MONITOR} props={{ tenantId: selected.tenantId }} />
             )}
             {view === 'deliberation' && selected && (
-              <LazyView label="Deliberation" loader={DELIBERATION_WORKSPACE} props={{ tenantId: selected.tenantId }} />
+              <LazyView label="Deliberation" loader={DELIBERATION_WORKSPACE} props={{ tenantId: selected.tenantId, onExploreModuleInGraph: () => exploreModuleInGraph('deliberation') }} />
             )}
             {view === 'settings' && selected && (
               <LazyView
@@ -951,7 +980,7 @@ function AuthenticatedApp() {
               <LazyView label="Policies" loader={POLICY_MANAGEMENT} props={{ tenantId: selected.tenantId }} />
             )}
             {view === 'mentalmodels' && selected && (
-              <LazyView label="Mental Models" loader={MENTAL_MODEL_BROWSER} props={{ tenantId: selected.tenantId }} />
+              <LazyView label="Mental Models" loader={MENTAL_MODEL_BROWSER} props={{ tenantId: selected.tenantId, onExploreModuleInGraph: () => exploreModuleInGraph('mentalmodels') }} />
             )}
             {view === 'executions' && selected && (
               <LazyView label="Execution Center" loader={EXECUTION_CENTER} props={{ tenantId: selected.tenantId }} />
@@ -963,11 +992,11 @@ function AuthenticatedApp() {
               <LazyView
                 label="Ingestion"
                 loader={INGESTION_WORKSPACE}
-                props={{ tenantId: selected.tenantId, onNavigate: (v: View) => navigate(v, selected) }}
+                props={{ tenantId: selected.tenantId, onNavigate: (v: View) => navigate(v, selected), onExploreModuleInGraph: () => exploreModuleInGraph('ingestion') }}
               />
             )}
             {view === 'memory' && selected && (
-              <LazyView label="Memory" loader={MEMORY_SCREEN} props={{ tenantId: selected.tenantId, onNavigate: (v: string) => navigate(v as View, selected) }} />
+              <LazyView label="Memory" loader={MEMORY_SCREEN} props={{ tenantId: selected.tenantId, onNavigate: (v: string) => navigate(v as View, selected), onExploreModuleInGraph: () => exploreModuleInGraph('memory') }} />
             )}
             {/* Now takes a tenant: the catalogue it renders is per-organization,
                 where before it rendered the same two hardcoded definitions for

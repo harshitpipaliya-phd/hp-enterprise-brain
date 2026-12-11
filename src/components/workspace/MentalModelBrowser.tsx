@@ -10,6 +10,14 @@ import {
   ConfidenceBar, ProvenanceDetails, IntelligenceHeader, DerivationFooter, ExecutiveInterpretationPanel, pct, num, count,
 } from './intelligenceUi';
 import './OrganizationIntelligence.css';
+import type { GraphRagNarrativeResult } from '../graph/GraphRagNarrativePanel';
+import { GraphRagNarrativePanel } from '../graph/GraphRagNarrativePanel';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
+
+/** Phase 8 — OrganizationIntelligenceController::graphBriefing()'s own response shape. */
+interface OrgGraphBriefing extends GraphRagNarrativeResult {
+  nodeCount: number;
+}
 
 /**
  * Organizational Knowledge — "What does this organization genuinely know, and how
@@ -34,7 +42,7 @@ import './OrganizationIntelligence.css';
  * it is a different asset from one earned over thirty, and a single confidence column
  * cannot tell them apart.
  */
-export default function MentalModelBrowser({ tenantId }: { tenantId: string }) {
+export default function MentalModelBrowser({ tenantId, onExploreModuleInGraph }: { tenantId: string; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void }) {
   const [data, setData] = useState<KnowledgeIntelligence | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -83,8 +91,28 @@ export default function MentalModelBrowser({ tenantId }: { tenantId: string }) {
         icon={<Notebook />}
         question="The organization's accumulated knowledge, relationships and institutional memory."
         meta={data}
-        actions={<Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>}
+        actions={(
+          <>
+            <Button variant="secondary" onClick={() => void load(true)} disabled={loading}>Recompute</Button>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
+          </>
+        )}
       />
+
+      {/*
+        Phase 8 — OrganizationIntelligenceController::graphBriefing(). A real,
+        built, tested graph-grounded narrative with zero frontend callers
+        before this — the same orphaned-capability pattern as Memory's
+        decisionLineage and the Executive Dashboard's own graph briefing.
+      */}
+      <Panel title="Graph-grounded briefing" hint="Grounded on this organization's own intelligence graph, not a plain summary of the knowledge figures above.">
+        <GraphRagNarrativePanel<OrgGraphBriefing>
+          label="Generate graph-grounded briefing"
+          loadingLabel="Reading the intelligence graph…"
+          fetch={() => organizationIntelligenceApi.getGraphBriefing(tenantId)}
+          renderMeta={(result) => <span className="kb-tag">{result.nodeCount} graph nodes read</span>}
+        />
+      </Panel>
 
       <LayerStrip>
         <StateLayer>

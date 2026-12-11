@@ -15,6 +15,7 @@ import type { Student } from '../../api/student';
 import { loadSession, saveSession } from '../../utils/session';
 import { screenObject, type ScreenObject } from '../../utils/screenContext';
 import { HeaderActions, PageHeader } from '../../ui';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import './PersonList.css';
 
 export type PersonView = 'list' | 'create' | 'edit' | 'details' | 'archive' | 'intelligence';
@@ -122,6 +123,7 @@ export default function PersonApp({
   initialPersonId,
   onBack,
   onExploreInGraph,
+  onExploreModuleInGraph,
   onNavigate,
   onObjectChange,
 }: {
@@ -134,6 +136,8 @@ export default function PersonApp({
   initialPersonId?: string | null;
   onBack: () => void;
   onExploreInGraph?: (label: string, id: string) => void;
+  /** Phase 4 Decentralized Knowledge Graph — "View module graph" on the main list header. */
+  onExploreModuleInGraph?: () => void;
   /** Move to another top-level screen — the profile's unlock actions need it. */
   onNavigate?: (view: string) => void;
   /**
@@ -527,6 +531,7 @@ export default function PersonApp({
               <button type="button" className="u-btn u-btn-primary" onClick={() => navigate('create')}>
                 <Plus size={15} aria-hidden="true" /> Add New People
               </button>
+              <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
             </HeaderActions>
           ) : undefined}
         >

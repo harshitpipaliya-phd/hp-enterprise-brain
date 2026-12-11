@@ -1,4 +1,6 @@
-import type { MemoryDetailData } from '../../api/organizationalMemory';
+import type { DecisionLineageResponse, MemoryDetailData } from '../../api/organizationalMemory';
+import { organizationalMemoryApi } from '../../api/organizationalMemory';
+import { GraphRagNarrativePanel } from '../graph/GraphRagNarrativePanel';
 import { NotMeasurable, Panel, shortDate } from '../intelligence/parts';
 import { ConfidenceBadge, MagnitudeBadge, ProvenanceBadge } from './badges';
 import { RelationshipList } from './KnowledgeDetail';
@@ -41,6 +43,36 @@ function Step({
   );
 }
 
+/**
+ * Phase 6/7 RAG + GraphRAG — "Explain this decision's lineage". The real
+ * frontend caller OrganizationalMemoryController::decisionLineage() never
+ * had before this project's own KG/CG/RAG status audit flagged it as a
+ * fully-built, orphaned capability. A thin wrapper around the shared
+ * GraphRagNarrativePanel — decision lineage's only genuinely own behaviour
+ * is the 404 "this decision no longer resolves" case, handled via
+ * `onNotFound` below.
+ */
+function DecisionLineagePanel({ tenantId, decisionId }: { tenantId: string; decisionId: string }) {
+  return (
+    <GraphRagNarrativePanel<DecisionLineageResponse>
+      label="Explain this decision's lineage"
+      loadingLabel="Walking the graph and memory for this decision…"
+      buttonClassName="kb-link"
+      fetch={() => organizationalMemoryApi.decisionLineage(tenantId, decisionId)}
+      onNotFound={(e) => (e?.status === 404 || e?.responseJson?.error === 'decision_not_found'
+        ? 'This decision no longer resolves in the graph for this tenant.'
+        : null)}
+      renderMeta={(result) => (
+        <>
+          <span className="kb-tag">{result.nodeCount} nodes</span>
+          <span className="kb-tag">{result.edgeCount} edges</span>
+          {result.memoryDocumentsFound > 0 && <span className="kb-tag">{result.memoryDocumentsFound} memory matches</span>}
+        </>
+      )}
+    />
+  );
+}
+
 export interface MemoryDetailActions {
   onDecision?: (id: string) => void;
   onEvidence?: (id: string) => void;
@@ -49,9 +81,11 @@ export interface MemoryDetailActions {
 }
 
 export function MemoryDetail({
+  tenantId,
   memory,
   actions = {},
 }: {
+  tenantId: string;
   memory: MemoryDetailData;
   actions?: MemoryDetailActions;
 }) {
@@ -136,6 +170,10 @@ export function MemoryDetail({
                     View decision
                   </button>
                 )}
+              </div>
+
+              <div className="chain__m" style={{ marginTop: 6 }}>
+                <DecisionLineagePanel tenantId={tenantId} decisionId={decision.id} />
               </div>
 
               {executions.length > 0 ? (

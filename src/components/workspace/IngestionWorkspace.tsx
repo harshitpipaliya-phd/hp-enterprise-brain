@@ -5,7 +5,8 @@ import type { CanonicalField, CommitResponse, DataSourceRow, IngestionPreview } 
 import { ApiError } from '../../api/client';
 import { useToast } from '../Toast';
 import type { View } from '../../App';
-import { PageHeader } from '../../ui';
+import { HeaderActions, PageHeader } from '../../ui';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import DatabaseConnector from './DatabaseConnector/DatabaseConnector';
 import ConnectorHub from './DatabaseConnector/ConnectorHub';
 import GoogleDrive from './DatabaseConnector/GoogleDrive';
@@ -121,7 +122,9 @@ function normalizePreview(value: unknown): IngestionPreview {
   };
 }
 
-function FileIngestion({ tenantId, onNavigate }: { tenantId: string; onNavigate?: (view: View) => void }) {
+type WorkspaceProps = { tenantId: string; onNavigate?: (view: View) => void; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void };
+
+function FileIngestion({ tenantId, onNavigate, onExploreModuleInGraph }: WorkspaceProps) {
   const { showToast } = useToast();
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [sources, setSources] = useState<DataSourceRow[]>([]);
@@ -272,6 +275,11 @@ function FileIngestion({ tenantId, onNavigate }: { tenantId: string; onNavigate?
             Evidence attached, which is what the rest of the workspace reasons over. Nothing is written until
             you have seen the preview and confirmed the field mapping.
           </>
+        )}
+        actions={(
+          <HeaderActions>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
+          </HeaderActions>
         )}
       />
 
@@ -516,7 +524,7 @@ function FileIngestion({ tenantId, onNavigate }: { tenantId: string; onNavigate?
 }
 
 /** Enterprise Connect: the hub, plus the unchanged file-upload flow and the Database Connector. */
-export default function IngestionWorkspace(props: { tenantId: string; onNavigate?: (view: View) => void }) {
+export default function IngestionWorkspace(props: WorkspaceProps) {
   // Google sends the browser back with ?drive=connected|denied|error: land on the Drive screen, then clean the URL.
   const [mode, setMode] = useState<'hub' | 'file' | 'database' | 'drive'>(() => (new URLSearchParams(window.location.search).has('drive') ? 'drive' : 'hub'));
   useEffect(() => {

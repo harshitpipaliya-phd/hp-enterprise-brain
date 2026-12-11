@@ -1,6 +1,6 @@
 import { request } from './client.js';
 import type {
-  GraphExpansion, GraphNodeDetail, GraphOverview, GraphSearchResponse, GraphSummary, GraphVocabulary,
+  GraphExpansion, GraphNodeDetail, GraphOverview, GraphPath, GraphSearchResponse, GraphSummary, GraphVocabulary,
 } from '../components/graph/graphTypes';
 
 /**
@@ -47,4 +47,20 @@ export const graphApi = {
 
   /** Labels and relationships, with the column behind each. Drives the legend. */
   vocabulary: (tenantId: string): Promise<GraphVocabulary> => request(`/graph/${tenantId}/vocabulary`),
+
+  /**
+   * Phase 3 Centralized KG — shortest path between two named entities. Only
+   * genuinely answers anything once this installation's active graph.driver
+   * is neo4j; see `GraphPath.supported` for the honest "not supported"
+   * signal the MySQL default returns instead of a faked route.
+   */
+  path: (
+    tenantId: string,
+    fromLabel: string,
+    fromId: string,
+    toLabel: string,
+    toId: string,
+    maxHops = 4,
+  ): Promise<GraphPath> =>
+    request(`/graph/${tenantId}/path${query({ fromLabel, fromId, toLabel, toId, maxHops })}`),
 };
