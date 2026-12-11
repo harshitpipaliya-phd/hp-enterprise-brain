@@ -913,7 +913,7 @@ function AuthenticatedApp() {
               />
             )}
             {view === 'analytics' && selected && (
-              <LazyView label="Analytics" loader={DECISION_ANALYTICS_PANEL} props={{ tenantId: selected.tenantId, onViewEso: viewEso }} />
+              <LazyView label="Analytics" loader={DECISION_ANALYTICS_PANEL} props={{ tenantId: selected.tenantId, onViewEso: viewEso, onExploreModuleInGraph: () => exploreModuleInGraph('analytics') }} />
             )}
             {view === 'executive' && selected && (
               <LazyView label="Executive Dashboard" loader={EXECUTIVE_DASHBOARD} props={{ tenantId: selected.tenantId, onViewEso: viewEso, onExploreModuleInGraph: () => exploreModuleInGraph('executive') }} />
@@ -1013,7 +1013,7 @@ function AuthenticatedApp() {
               <LazyView
                 label={VIEW_META[view].label}
                 loader={PLATFORM_SERVICES_SCREEN}
-                props={{ service: view, tenantId: selected.tenantId, organizationName: selected.name, userRole, onNavigate: (v: View) => navigate(v, selected) }}
+                props={{ service: view, tenantId: selected.tenantId, organizationName: selected.name, userRole, onNavigate: (v: View) => navigate(v, selected), onExploreModuleInGraph: () => exploreModuleInGraph(view) }}
               />
             )}
             {view === 'ai' && selected && (

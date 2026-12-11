@@ -30,6 +30,7 @@ import { listModules } from '../../api/modules';
 import { listFeatureFlags, updateFeatureFlag } from '../../api/featureFlags';
 import { api as auditApi } from '../../api/observability';
 import { api as eventsApi } from '../../api/events';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import { formatDateTime, formatNumber } from '../workspace/intelligenceShared';
 // The section, KPI and score-card vocabulary the Intelligence screens share, so
 // these pages read as part of the same product rather than a bolted-on admin.
@@ -61,6 +62,7 @@ interface PanelProps {
   onRefresh: () => void;
   canOpen: (view: View) => boolean;
   onNavigate: (view: View) => void;
+  onExploreModuleInGraph?: () => void;
 }
 
 export interface PlatformServicesProps {
@@ -69,9 +71,20 @@ export interface PlatformServicesProps {
   organizationName: string;
   userRole: string | null;
   onNavigate: (view: View) => void;
+  onExploreModuleInGraph?: () => void;
 }
 
-export default function PlatformServices({ service, tenantId, organizationName, userRole, onNavigate }: PlatformServicesProps) {
+/**
+ * Which of the eight services have a real MODULE_GRAPH_SCOPE entry behind
+ * them (see that file) — Notification and Scheduler do not (neither has a
+ * live write path producing real rows today), so the button is withheld for
+ * those two rather than opening an unscoped explorer with nothing of theirs
+ * to show, same "renders nothing when absent" rule ViewModuleGraphButton
+ * itself documents.
+ */
+const GRAPH_CONNECTED_SERVICES = new Set<View>(['rbac', 'workflow', 'documents', 'integrations', 'audit', 'eventbus']);
+
+export default function PlatformServices({ service, tenantId, organizationName, userRole, onNavigate, onExploreModuleInGraph }: PlatformServicesProps) {
   const [refreshKey, setRefreshKey] = useState(0);
   const Panel = PANELS[service];
   const visible = visibleViewsForRole(userRole);
@@ -85,6 +98,7 @@ export default function PlatformServices({ service, tenantId, organizationName, 
       onRefresh={() => setRefreshKey((k) => k + 1)}
       canOpen={(v) => visible.has(v)}
       onNavigate={onNavigate}
+      onExploreModuleInGraph={GRAPH_CONNECTED_SERVICES.has(service) ? onExploreModuleInGraph : undefined}
     />
   ) : null;
 }
@@ -170,6 +184,7 @@ function Frame({
         meta={[{ label: ctx.orgName, title: 'Current organization' }, ...meta]}
         actions={(
           <HeaderActions>
+            <ViewModuleGraphButton onExplore={ctx.onExploreModuleInGraph} />
             <button type="button" className="u-btn u-btn-secondary" onClick={ctx.onRefresh}>
               <RefreshCw size={15} aria-hidden="true" /> Refresh
             </button>

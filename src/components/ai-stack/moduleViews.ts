@@ -90,4 +90,18 @@ export const AI_STACK_GRAPH_VIEWS: Readonly<Record<string, { key: string; label:
   deliberation: { key: 'deliberation', label: 'Decentralized Knowledge Graph' },
   mentalmodels: { key: 'mental_models', label: 'Decentralized Knowledge Graph' },
   memory: { key: 'organisational_memory', label: 'Decentralized Knowledge Graph' },
+  // Phase 1 KG expansion — EsoDefinition/EsoExecution/Outcome/Learning are
+  // now real, synced node types (see moduleGraphScope.ts's matching entries).
+  esolibrary: { key: 'eso', label: 'Decentralized Knowledge Graph' },
+  executions: { key: 'executions', label: 'Decentralized Knowledge Graph' },
+  workspace: { key: 'intelligence_workspace', label: 'Decentralized Knowledge Graph' },
+  // Phase 3 KG expansion — CapabilityProficiency/CapabilityTask are now real, synced node types.
+  kasbaexplorer: { key: 'kasba', label: 'Decentralized Knowledge Graph' },
+  // Phase 4 KG expansion — KnowledgeAsset is now a real, synced node type.
+  knowledgelibrary: { key: 'knowledge_library', label: 'Decentralized Knowledge Graph' },
+  // Phase 5 KG expansion — Policy's supersedes chain is now real and synced.
+  // RBAC has no entry here: 'rbac' is not a real hpbrain_ai_modules key (it's
+  // a Platform Services screen with no AI Stack governance module behind it
+  // today), so it gets only the moduleGraphScope.ts button, not this tab.
+  policies: { key: 'policies', label: 'Decentralized Knowledge Graph' },
 };
