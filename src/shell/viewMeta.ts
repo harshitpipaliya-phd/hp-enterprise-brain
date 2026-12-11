@@ -68,6 +68,7 @@ export const VIEW_META: Record<View, ViewMeta> = {
   departments:      { label: 'Departments', section: 'Foundation', icon: FolderTree, requiresOrg: true, description: 'How the organization is structured, and who leads each unit.' },
   people:           { label: 'People', section: 'Foundation', icon: Users, requiresOrg: true, description: 'Everyone recorded in this organization, and whose record is incomplete.' },
   capabilities:     { label: 'School Capabilities', section: 'Foundation', icon: Target, requiresOrg: true, description: 'What people need to be able to do, and who is assigned to each.' },
+  coverage:         { label: 'Data Coverage', section: 'Foundation', icon: ShieldCheck, requiresOrg: true, description: 'How far this organization’s data has travelled through the Brain, stage by stage.' },
   ingestion:        { label: 'Ingestion', section: 'Foundation', icon: Upload, requiresOrg: true, description: 'Bring this organization’s data in from a file.' },
 
 

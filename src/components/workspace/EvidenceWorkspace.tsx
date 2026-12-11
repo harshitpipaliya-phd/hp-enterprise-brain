@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { countText, groundedOfTotal } from '../signal/loopFigures';
 import {
   Bar,
   BarChart,
@@ -644,17 +645,19 @@ export default function EvidenceWorkspace({ tenantId, onNavigate, onExploreModul
             <Kpi
               icon={<Link2 size={18} />}
               label="Signals grounded"
-              value={`${loop.signals.grounded ?? 0} of ${loop.signals.total}`}
-              hint={(loop.signals.ungrounded ?? 0) > 0
+              value={groundedOfTotal(loop.signals.grounded, loop.signals.total)}
+              hint={loop.signals.ungrounded === undefined
+                ? 'Grounding is not reported for this organization'
+                : loop.signals.ungrounded > 0
                 ? `${loop.signals.ungrounded} cite no observed record`
                 : 'Every detection cites at least one record'}
-              tone={(loop.signals.ungrounded ?? 0) > 0 ? 'warn' : 'good'}
+              tone={loop.signals.ungrounded === undefined || loop.signals.ungrounded > 0 ? 'warn' : 'good'}
             />
             <Kpi
               icon={<FileCheck2 size={18} />}
               label="Observations per signal"
               value={loop.evidence.perSignalAverage != null ? loop.evidence.perSignalAverage.toFixed(1) : 'Not measurable'}
-              hint={`${loop.evidence.total} observations across ${loop.evidence.signalsCovered ?? 0} signals`}
+              hint={`${loop.evidence.total} observations across ${countText(loop.evidence.signalsCovered)} signals`}
               tone="state"
             />
             <Kpi

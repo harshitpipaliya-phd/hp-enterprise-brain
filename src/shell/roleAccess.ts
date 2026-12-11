@@ -24,7 +24,7 @@ const TENANT_ADMIN: View[] = [
   // Ingestion writes real Signals under a provenance record, and its four
   // routes all carry permission:settings.manage. Kept out of the other role
   // lists to match that, rather than widened here where the API would 403.
-  'ingestion',
+  'ingestion', 'coverage',
   'signals', 'evidence', 'cases', 'deliberation', 'memory', 'workspace', 'executions',
   'executive', 'analytics', 'decisionintel', 'mentalmodels', 'graph',
   'kasbaexplorer', 'aiassistant', 'globalsearch', 'knowledgelibrary', 'esolibrary', 'tasks',

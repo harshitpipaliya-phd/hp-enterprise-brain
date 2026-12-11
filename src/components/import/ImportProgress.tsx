@@ -1,3 +1,4 @@
+import './import.css';
 
 interface ImportProgressProps {
   job: any;
@@ -12,32 +13,23 @@ export default function ImportProgress({ job }: ImportProgressProps) {
   const progress = total > 0 ? Math.round((processed / total) * 100) : 0;
 
   return (
-    <div style={{ padding: 16, border: '1px solid #ddd', borderRadius: 8 }}>
-      <h3 style={{ marginBottom: 12 }}>Import Progress</h3>
+    <div className="imp-card">
+      <h3 className="imp-h3">Import Progress</h3>
 
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-          <span style={{ fontSize: 12, color: 'var(--content-secondary)' }}>{processed} / {total} rows</span>
-          <span style={{ fontSize: 12, color: 'var(--content-secondary)' }}>{progress}%</span>
+      <div>
+        <div className="imp-row-between">
+          <span>{processed} / {total} rows</span>
+          <span>{progress}%</span>
         </div>
-        <div style={{ width: '100%', height: 8, background: 'var(--border-default)', borderRadius: 4, overflow: 'hidden' }}>
-          <div style={{ width: `${progress}%`, height: '100%', background: 'var(--chart-1)' }} />
+        <div className="imp-bar-lg" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label="Import progress">
+          <div style={{ width: `${progress}%` }} />
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-        <div style={{ padding: 12, background: 'var(--feedback-success-surface)', borderRadius: 4, textAlign: 'center' }}>
-          <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--feedback-success-content)' }}>{success}</div>
-          <div style={{ fontSize: 12, color: 'var(--feedback-success-content)' }}>Success</div>
-        </div>
-        <div style={{ padding: 12, background: 'var(--feedback-error-surface)', borderRadius: 4, textAlign: 'center' }}>
-          <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--feedback-error-content)' }}>{errors}</div>
-          <div style={{ fontSize: 12, color: 'var(--feedback-error-content)' }}>Errors</div>
-        </div>
-        <div style={{ padding: 12, background: 'var(--feedback-warning-surface)', borderRadius: 4, textAlign: 'center' }}>
-          <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--feedback-warning-content)' }}>{duplicates}</div>
-          <div style={{ fontSize: 12, color: 'var(--feedback-warning-content)' }}>Duplicates</div>
-        </div>
+      <div className="imp-stats">
+        <div className="imp-stat imp-stat--ok"><b>{success}</b>Success</div>
+        <div className="imp-stat imp-stat--bad"><b>{errors}</b>Errors</div>
+        <div className="imp-stat imp-stat--warn"><b>{duplicates}</b>Duplicates</div>
       </div>
     </div>
   );

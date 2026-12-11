@@ -529,7 +529,7 @@ export default function DecisionAnalyticsPanel({ tenantId, onViewEso }: { tenant
                   { key: 'Decided', value: decisions.state.pipeline.approved + decisions.state.pipeline.rejected },
                   { key: 'Approved', value: decisions.state.pipeline.approved },
                   { key: 'Outcomes', value: decisions.accuracy.outcomes },
-                  { key: 'Learned', value: profile?.loop?.hpbrain_learnings?.rows ?? 0 },
+                  ...(profile?.loop?.hpbrain_learnings?.rows != null ? [{ key: 'Learned', value: profile.loop.hpbrain_learnings.rows }] : []),
                 ]}
                 width={420}
                 label="Decision loop funnel"

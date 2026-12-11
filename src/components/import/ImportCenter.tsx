@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../api/imports';
 import ImportPreview from './ImportPreview';
+import './import.css';
 
 interface ImportCenterProps {
   entityType: string;
@@ -74,56 +75,33 @@ export default function ImportCenter({ entityType, orgId }: ImportCenterProps) {
   };
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2 style={{ marginBottom: 16 }}>Import Center</h2>
+    <div className="imp-page">
+      <h2 className="imp-title">Import Center</h2>
 
-      <div style={{ marginBottom: 24, padding: 16, border: '1px solid #ddd', borderRadius: 8 }}>
-        <h3 style={{ marginBottom: 12 }}>New Import</h3>
+      <div className="imp-card">
+        <h3 className="imp-h3">New Import</h3>
 
-        <div style={{ marginBottom: 12 }}>
-          <label style={{ display: 'block', marginBottom: 4, fontWeight: 500 }}>File</label>
-          <input
-            type="file"
-            onChange={handleFileChange}
-            style={{ width: '100%', padding: 8 }}
-          />
-          {file && <div style={{ marginTop: 4, fontSize: 12, color: 'var(--content-secondary)' }}>{file.name}</div>}
-        </div>
+        <label className="imp-field">
+          File
+          <input type="file" onChange={handleFileChange} />
+          {file && <span className="imp-hint">{file.name}</span>}
+        </label>
 
-        <div style={{ marginBottom: 12 }}>
-          <label style={{ display: 'block', marginBottom: 4, fontWeight: 500 }}>Import Type</label>
-          <select
-            value={importType}
-            onChange={(e) => setImportType(e.target.value)}
-            style={{ width: '100%', padding: 8 }}
-          >
+        <label className="imp-field">
+          Import Type
+          <select value={importType} onChange={(e) => setImportType(e.target.value)}>
             <option value="csv">CSV</option>
             <option value="json">JSON</option>
             <option value="xlsx">Excel</option>
           </select>
-        </div>
+        </label>
 
-        <button
-          onClick={handlePreview}
-          disabled={!file || loading}
-          style={{
-            padding: '8px 16px',
-            background: 'var(--chart-1)',
-            color: '#fff',
-            border: 'none',
-            borderRadius: 4,
-            cursor: !file || loading ? 'not-allowed' : 'pointer',
-          }}
-        >
+        <button type="button" className="u-btn u-btn-primary" onClick={handlePreview} disabled={!file || loading}>
           {loading ? 'Loading...' : 'Start Import'}
         </button>
       </div>
 
-      {error && (
-        <div style={{ padding: 12, marginBottom: 16, background: 'var(--feedback-error-surface)', color: 'var(--feedback-error-content)', borderRadius: 4 }}>
-          {error}
-        </div>
-      )}
+      {error && <div className="imp-error" role="alert">{error}</div>}
 
       {previewData && (
         <ImportPreview
@@ -133,33 +111,35 @@ export default function ImportCenter({ entityType, orgId }: ImportCenterProps) {
         />
       )}
 
-      <div style={{ marginTop: 24 }}>
-        <h3 style={{ marginBottom: 12 }}>Active Imports</h3>
+      <div>
+        <h3 className="imp-h3">Active Imports</h3>
         {activeImports.length === 0 ? (
-          <div style={{ padding: 24, textAlign: 'center', color: 'var(--content-secondary)' }}>No active imports</div>
+          <div className="imp-empty">No active imports</div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr>
-                <th style={{ textAlign: 'left', padding: 8, borderBottom: '1px solid #ddd' }}>File</th>
-                <th style={{ textAlign: 'left', padding: 8, borderBottom: '1px solid #ddd' }}>Type</th>
-                <th style={{ textAlign: 'left', padding: 8, borderBottom: '1px solid #ddd' }}>Status</th>
-                <th style={{ textAlign: 'left', padding: 8, borderBottom: '1px solid #ddd' }}>Progress</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activeImports.map((imp) => (
-                <tr key={imp.id}>
-                  <td style={{ padding: 8, borderBottom: '1px solid #eee' }}>{imp.fileName}</td>
-                  <td style={{ padding: 8, borderBottom: '1px solid #eee' }}>{imp.entityType}</td>
-                  <td style={{ padding: 8, borderBottom: '1px solid #eee' }}><ImportStatus status={imp.status} /></td>
-                  <td style={{ padding: 8, borderBottom: '1px solid #eee' }}>
-                    <ImportProgress status={imp.status} processed={Number(imp.processedRows ?? 0)} total={Number(imp.totalRows ?? 0)} />
-                  </td>
+          <div className="imp-scroll">
+            <table className="imp-table">
+              <thead>
+                <tr>
+                  <th scope="col">File</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Progress</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {activeImports.map((imp) => (
+                  <tr key={imp.id}>
+                    <td>{imp.fileName}</td>
+                    <td>{imp.entityType}</td>
+                    <td><ImportStatus status={imp.status} /></td>
+                    <td>
+                      <ImportProgress status={imp.status} processed={Number(imp.processedRows ?? 0)} total={Number(imp.totalRows ?? 0)} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>
@@ -192,9 +172,9 @@ function ImportStatus({ status }: { status: string }) {
   const info = meta[key] ?? { label: status || 'Unknown', detail: '', tone: 'var(--content-secondary)' };
 
   return (
-    <span title={info.detail}>
+    <span className="imp-status" title={info.detail}>
       <strong style={{ color: info.tone }}>{info.label}</strong>
-      {info.detail && <small style={{ display: 'block', color: 'var(--content-tertiary)', fontSize: 11.5 }}>{info.detail}</small>}
+      {info.detail && <small>{info.detail}</small>}
     </span>
   );
 }
@@ -212,16 +192,13 @@ function ImportProgress({ status, processed, total }: { status: string; processe
 
   return (
     <span>
-      <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <span className="imp-progress-fig">
         {processed.toLocaleString()} / {total.toLocaleString()}
         {pct !== null && <> · {pct}%</>}
       </span>
       {pct !== null && (
-        <span style={{ display: 'block', height: 5, marginTop: 4, borderRadius: 999, background: 'var(--surface-inset)', overflow: 'hidden' }}>
-          <span style={{
-            display: 'block', height: '100%', width: `${pct}%`, borderRadius: 999,
-            background: running ? 'var(--accent-intelligence-deep)' : 'var(--content-tertiary)',
-          }} />
+        <span className={`imp-bar${running ? ' imp-bar--run' : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Rows processed">
+          <span style={{ width: `${pct}%` }} />
         </span>
       )}
     </span>
