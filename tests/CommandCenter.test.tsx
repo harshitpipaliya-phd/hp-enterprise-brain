@@ -263,6 +263,32 @@ describe('CommandCenter organization overview', () => {
     expect(await screen.findByText('Organization updated')).toBeTruthy();
   });
 
+  it('shows a dash, not 0, for the data-quality score and headcounts the server did not provide', async () => {
+    getStructure.mockResolvedValue({
+      departments: [{ id: 'dept-1', name: 'Administration', status: 'active' }],
+      heads: {},
+    });
+    getDataQuality.mockResolvedValue({ score: null, totalPeople: 3, totalDepartments: 1, issues: [] });
+
+    render(
+      <CommandCenter
+        tenantId="1000000"
+        organizationName="Sunrise International School"
+        organization={organization}
+        onNavigate={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole('heading', { name: 'Sunrise International School' });
+    const panel = await screen.findByLabelText('Departments');
+    expect(within(panel).getByText(/—\s+people/)).toBeTruthy();
+    expect(within(panel).queryByText(/^0 people/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Data quality' }));
+    const score = await screen.findByText('Records with required fields filled in');
+    expect(score.previousElementSibling?.textContent).toBe('—');
+  });
+
   it.each(['analyst', 'viewer', 'manager', 'member'])(
     'does not ask for data sources as %s — that route requires settings.manage and would always 403',
     async (role) => {

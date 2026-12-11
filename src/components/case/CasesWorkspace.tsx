@@ -12,6 +12,7 @@ import { api as intelligenceApi } from '../../api/intelligence';
 import { Panel, SectionHeading, Pill, shortDate } from '../intelligence/parts';
 import { EvidenceLink } from '../rcl';
 import '../intelligence/intelligence.css';
+import './cases.css';
 
 /**
  * THE CASES WORKSPACE.
@@ -193,7 +194,7 @@ export default function CasesWorkspace({
       key: 'title',
       header: 'Case',
       render: (c) => (
-        <button type="button" className="eb-link-btn" onClick={() => openCase(c.id)}>{c.title}</button>
+        <button type="button" className="eb-link-btn cases-title-link" onClick={() => openCase(c.id)}>{c.title}</button>
       ),
     },
     {
@@ -259,7 +260,7 @@ export default function CasesWorkspace({
           </HeaderActions>
         )}
       >
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="cases-filters">
           <SearchInput value={search} onValueChange={setSearch} placeholder="Search by title or description…" />
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter by status">
             <option value="">All statuses</option>
@@ -393,7 +394,7 @@ function CaseDetail({
 
   if (loading) {
     return (
-      <div className="dv">
+      <div className="dv cases-detail">
         <div className="dv-toolbar">
           <Button variant="ghost" size="sm" icon={<ChevronLeft size={14} aria-hidden="true" />} onClick={onBack}>Cases</Button>
         </div>
@@ -404,7 +405,7 @@ function CaseDetail({
 
   if (error || !caseRow) {
     return (
-      <div className="dv">
+      <div className="dv cases-detail">
         <div className="dv-toolbar">
           <Button variant="ghost" size="sm" icon={<ChevronLeft size={14} aria-hidden="true" />} onClick={onBack}>Cases</Button>
         </div>
@@ -416,7 +417,7 @@ function CaseDetail({
   const nextStatuses = CASE_TRANSITIONS[caseRow.status] ?? [];
 
   return (
-    <div className="dv">
+    <div className="dv cases-detail">
       <div className="dv-toolbar">
         <Button variant="ghost" size="sm" icon={<ChevronLeft size={14} aria-hidden="true" />} onClick={onBack}>Cases</Button>
       </div>
@@ -477,16 +478,16 @@ function CaseDetail({
       ) : (
         <div className="dv-stack">
           {hypotheses.map((h) => (
-            <div key={h.id} style={{ border: '1px solid var(--border-subtle)', borderRadius: 6, backgroundColor: 'var(--surface-card)', padding: '10px 12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 13, color: 'var(--content-primary)' }}>{h.statement}</span>
+            <div key={h.id} className="cases-hyp">
+              <div className="cases-hyp__head">
+                <span className="cases-hyp__statement">{h.statement}</span>
                 <StatusBadge tone={HYPOTHESIS_TONE[h.status]} icon={false}>{h.status}</StatusBadge>
               </div>
-              <div style={{ fontSize: 11, color: 'var(--content-tertiary)', marginTop: 4 }}>
+              <div className="cases-hyp__meta">
                 {h.rootCauseFamily} · Confidence: {h.confidence !== null && h.confidence !== undefined ? `${(h.confidence * 100).toFixed(0)}%` : '—'}
               </div>
               {h.status === 'rejected' && h.rejectedReason && (
-                <div style={{ fontSize: 12, color: 'var(--content-tertiary)', marginTop: 4, fontStyle: 'italic' }}>{h.rejectedReason}</div>
+                <div className="cases-hyp__reason">{h.rejectedReason}</div>
               )}
             </div>
           ))}
@@ -524,7 +525,7 @@ function CaseDetail({
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="cases-actions">
             {nextStatuses.map((s) => (
               <Button
                 key={s}

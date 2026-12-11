@@ -472,7 +472,7 @@ export default function CommandCenter({ tenantId, organizationName, organization
   const summaryDepartments = structureDepartments.slice(0, 6).map((department: any) => ({
     id: String(department.id),
     title: String(department.name || 'Unnamed department'),
-    meta: `${Number(structure?.peopleByDepartment?.[department.id] ?? 0).toLocaleString()} ${memberNoun}`,
+    meta: `${memberCount(structure?.peopleByDepartment, department.id)} ${memberNoun}`,
   }));
   const recordedDetails = organization ? organizationDetailRows(organization) : [];
   const structureFindings = departmentConcentration(structure, memberNoun);
@@ -1346,7 +1346,7 @@ function StructurePanel({ data }: { data: any }) {
         <tbody>{departments.map((department: any) => (
           <tr key={department.id}>
             <td>{department.name || 'Unnamed department'}</td>
-            <td>{Number(data.peopleByDepartment?.[department.id] ?? 0).toLocaleString()}</td>
+            <td>{memberCount(data.peopleByDepartment, department.id)}</td>
             <td>{department.parentId && department.parentId !== '0' ? (data.heads?.[department.parentId] || data.names?.[department.parentId] || 'Parent unit') : 'Top level'}</td>
             <td><span className="eb-badge eb-badge-info">{department.status || 'unknown'}</span></td>
           </tr>
@@ -1368,7 +1368,7 @@ function QualityPanel({ data }: { data: any }) {
   return (
     <div className="cc-quality">
       <div className="cc-quality__score">
-        <strong>{formatNumber(data.score)}%</strong>
+        <strong>{data.score === null || data.score === undefined ? '—' : `${formatNumber(data.score)}%`}</strong>
         <span>Records with required fields filled in</span>
         <small>{Number(data.totalPeople ?? 0).toLocaleString()} people · {Number(data.totalDepartments ?? 0).toLocaleString()} departments assessed</small>
       </div>
@@ -1420,9 +1420,20 @@ function formatShortDate(value: string | null | undefined): string {
     : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+/**
+ * Headcount for one unit. When the aggregate is absent entirely the figure is
+ * unknown, so it renders as a dash; a unit missing from a present aggregate has
+ * genuinely no members, which is a real 0.
+ */
+function memberCount(map: Record<string, unknown> | null | undefined, id: unknown): string {
+  if (!map || typeof map !== 'object') return '—';
+  return Number(map[String(id)] ?? 0).toLocaleString();
+}
+
 function formatNumber(value: unknown): string {
-  const number = Number(value ?? 0);
-  if (!Number.isFinite(number)) return '0';
+  if (value === null || value === undefined || value === '') return '—';
+  const number = Number(value);
+  if (!Number.isFinite(number)) return '—';
   return Number.isInteger(number) ? String(number) : number.toFixed(1);
 }
 

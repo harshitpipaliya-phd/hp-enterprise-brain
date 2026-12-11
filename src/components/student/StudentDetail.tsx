@@ -160,7 +160,7 @@ export default function StudentDetail({ tenantId, studentId, onBack, onExploreIn
         <header>
           <h3><BookOpen size={15} style={{ verticalAlign: '-2px', marginRight: 6 }} />Academic records</h3>
           <small>
-            {(academic?.total ?? 0).toLocaleString()} result rows
+            {academic ? academic.total.toLocaleString() : '—'} result rows
             {s.subjectsCount > 0 && ` across ${s.subjectsCount} subjects`}
             {s.firstAcademicYear && ` · ${s.firstAcademicYear}–${s.lastAcademicYear}`}
           </small>
@@ -198,7 +198,7 @@ export default function StudentDetail({ tenantId, studentId, onBack, onExploreIn
         <header>
           <h3><IndianRupee size={15} style={{ verticalAlign: '-2px', marginRight: 6 }} />Fee records</h3>
           <small>
-            {(fees?.total ?? 0).toLocaleString()} receipts · {money(s.totalPaid)} received
+            {fees ? fees.total.toLocaleString() : '—'} receipts · {money(s.totalPaid)} received
             {' '}— the source has no billed or due amount, so nothing outstanding can be shown.
           </small>
         </header>

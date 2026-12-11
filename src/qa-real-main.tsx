@@ -1,0 +1,11 @@
+import ReactDOM from 'react-dom/client';
+import './theme.css'; import './dashboard.css'; import './ui/ui.css'; import './ui/layers.css'; import './shell/shell.css'; import './ui/refine.css'; import './ui/pageHeader.css';
+import { ToastProvider } from './components/Toast';
+import CoverageOverview from './components/workspace/CoverageOverview';
+import r1 from './qa-real-1000000.json'; import r2 from './qa-real-1000018.json';
+const p = new URLSearchParams(location.search);
+localStorage.setItem('hpbrain-theme-override', p.get('theme') === 'dark' ? 'dark' : 'light');
+sessionStorage.setItem('accessToken', 'qa');
+const t = p.get('t') ?? '1000000'; const data = t === '1000018' ? r2 : r1;
+window.fetch = (() => Promise.resolve(new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } }))) as typeof fetch;
+ReactDOM.createRoot(document.getElementById('root')!).render(<ToastProvider><div style={{ padding: 24, maxWidth: 1440, margin: '0 auto' }}><CoverageOverview tenantId={t} organizationName={t === '1000018' ? 'Fiber Valley' : 'Sunrise International School'} /></div></ToastProvider>);

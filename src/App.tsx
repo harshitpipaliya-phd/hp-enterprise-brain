@@ -29,6 +29,7 @@ const EXECUTION_CENTER = () => import('./components/workspace/ExecutionCenter');
 const AI_ASSISTANT = () => import('./components/workspace/AIAssistant');
 const KNOWLEDGE_LIBRARY = () => import('./components/workspace/KnowledgeLibrary');
 const INGESTION_WORKSPACE = () => import('./components/workspace/IngestionWorkspace');
+const COVERAGE_OVERVIEW = () => import('./components/workspace/CoverageOverview');
 const MEMORY_SCREEN = () => import('./components/workspace/MemoryScreen');
 const ESO_LIBRARY_SCREEN = () => import('./components/workspace/EsoLibraryScreen');
 const KASBA_EXPLORER = () => import('./components/workspace/KasbaExplorer');
@@ -63,7 +64,7 @@ import { GlobalLoader } from './ui/GlobalLoader';
 import { API_BASE } from './api/client';
 import { globalLoading } from './ui/globalLoading';
 
-export type View = 'home' | 'list' | 'create' | 'edit' | 'details' | 'archive' | 'departments' | 'people' | 'capabilities' | 'signals' | 'workspace' | 'analytics' | 'executive' | 'graph' | 'agents' | 'evidence' | 'copilot' | 'decisionintel' | 'tasks' | 'deliberation' | 'settings' | 'search' | 'policies' | 'mentalmodels' | 'executions' | 'aiworkspace' | 'aiassistant' | 'knowledgelibrary' | 'memory' | 'esolibrary' | 'commandcenter' | 'kasbaexplorer' | 'ingestion'  | 'ai' | 'signalchain' | 'cases' | 'globalsearch' | 'rbac' | 'workflow' | 'notifications' | 'scheduler' | 'documents' | 'integrations' | 'audit' | 'eventbus' | 'personprofile';
+export type View = 'home' | 'list' | 'create' | 'edit' | 'details' | 'archive' | 'departments' | 'people' | 'capabilities' | 'signals' | 'workspace' | 'analytics' | 'executive' | 'graph' | 'agents' | 'evidence' | 'copilot' | 'decisionintel' | 'tasks' | 'deliberation' | 'settings' | 'search' | 'policies' | 'mentalmodels' | 'executions' | 'aiworkspace' | 'aiassistant' | 'knowledgelibrary' | 'memory' | 'esolibrary' | 'commandcenter' | 'kasbaexplorer' | 'ingestion' | 'coverage' | 'ai' | 'signalchain' | 'cases' | 'globalsearch' | 'rbac' | 'workflow' | 'notifications' | 'scheduler' | 'documents' | 'integrations' | 'audit' | 'eventbus' | 'personprofile';
 
 export type Organization = OrganizationRow;
 
@@ -994,6 +995,9 @@ function AuthenticatedApp() {
                 loader={INGESTION_WORKSPACE}
                 props={{ tenantId: selected.tenantId, onNavigate: (v: View) => navigate(v, selected), onExploreModuleInGraph: () => exploreModuleInGraph('ingestion') }}
               />
+            )}
+            {view === 'coverage' && selected && (
+              <LazyView label="Organization Coverage" loader={COVERAGE_OVERVIEW} props={{ tenantId: selected.tenantId, organizationName: selected.name }} />
             )}
             {view === 'memory' && selected && (
               <LazyView label="Memory" loader={MEMORY_SCREEN} props={{ tenantId: selected.tenantId, onNavigate: (v: string) => navigate(v as View, selected), onExploreModuleInGraph: () => exploreModuleInGraph('memory') }} />

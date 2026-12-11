@@ -21,6 +21,7 @@ import './SignalDashboard.css';
 import { CHART_PALETTE, SEVERITY_COLOR, STATUS_COLOR } from '../../ui/palette';
 import { operationsApi } from '../../api/operations';
 import type { LoopMetrics } from '../../api/operations';
+import { countText, groundedOfTotal, NOT_AVAILABLE, NOT_AVAILABLE_TITLE } from './loopFigures';
 import { DistributionPanel } from '../workspace/OperationalIntelligencePanels';
 
 
@@ -696,23 +697,25 @@ export default function SignalDashboard({ tenantId, onNavigate, onExploreInGraph
                 <KpiCard
                   icon={<FileSearch size={18} />}
                   label="Grounded in evidence"
-                  value={`${loop.signals.grounded ?? 0} of ${loop.signals.total}`}
-                  hint={(loop.signals.ungrounded ?? 0) > 0
+                  value={groundedOfTotal(loop.signals.grounded, loop.signals.total)}
+                  hint={loop.signals.ungrounded === undefined
+                    ? 'Grounding is not reported for this organization'
+                    : loop.signals.ungrounded > 0
                     ? `${loop.signals.ungrounded} cite no source record and cannot be verified`
                     : 'Every signal cites at least one observed record'}
-                  tone={(loop.signals.ungrounded ?? 0) > 0 ? 'warn' : 'good'}
+                  tone={loop.signals.ungrounded === undefined || loop.signals.ungrounded > 0 ? 'warn' : 'good'}
                 />
                 <KpiCard
                   icon={<Scale size={18} />}
                   label="Under investigation"
-                  value={String(loop.signals.underInvestigation ?? 0)}
+                  value={countText(loop.signals.underInvestigation)}
                   hint={`${loop.cases.total} investigation${loop.cases.total === 1 ? '' : 's'} opened in total`}
                   tone={(loop.signals.underInvestigation ?? 0) > 0 ? 'good' : 'warn'}
                 />
                 <KpiCard
                   icon={<Activity size={18} />}
                   label="Distinct rules fired"
-                  value={String(loop.signals.distinctRules ?? 0)}
+                  value={countText(loop.signals.distinctRules)}
                   hint={loop.signals.averageConfidence !== null && loop.signals.averageConfidence !== undefined
                     ? `Average detector confidence ${(loop.signals.averageConfidence * 100).toFixed(0)}%`
                     : 'Detector confidence is not recorded'}
@@ -724,7 +727,7 @@ export default function SignalDashboard({ tenantId, onNavigate, onExploreInGraph
                   value={loop.signals.resolutionRate !== null && loop.signals.resolutionRate !== undefined
                     ? `${(loop.signals.resolutionRate * 100).toFixed(0)}%`
                     : 'Not measurable'}
-                  hint={`${loop.signals.resolved ?? 0} resolved, ${loop.signals.open ?? 0} still open`}
+                  hint={`${countText(loop.signals.resolved)} resolved, ${countText(loop.signals.open)} still open`}
                   tone={(loop.signals.resolutionRate ?? 0) >= 0.5 ? 'good' : 'warn'}
                 />
               </section>
@@ -1066,7 +1069,7 @@ function KpiCard({ icon, label, value, hint, tone }: { icon: ReactNode; label: s
     <article className="signal-intel__kpi" data-tone={tone}>
       <div className="signal-intel__kpi-icon">{icon}</div>
       <div className="signal-intel__kpi-label">{label}</div>
-      <div className="signal-intel__kpi-value">{value}</div>
+      <div className="signal-intel__kpi-value" title={value === NOT_AVAILABLE ? NOT_AVAILABLE_TITLE : undefined}>{value}</div>
       <div className="signal-intel__kpi-hint">{hint}</div>
     </article>
   );

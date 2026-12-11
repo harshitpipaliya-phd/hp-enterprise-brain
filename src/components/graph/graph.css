@@ -37,7 +37,7 @@
 
 .gx-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
   gap: 6px;
   margin: var(--space-2) 0;
 }
@@ -805,6 +805,7 @@
 }
 
 .gx-orbbar__input {
+  text-overflow: ellipsis;
   height: 36px;
   width: 224px;
   padding: 0 12px 0 32px;
@@ -1101,7 +1102,19 @@
  to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .gx-spin, .gx-node__pip--busy { animation: none; }
+  .gx-spin, .gx-node__pip--busy, .gx-orb__glow--pulse, .gx-orb__badge-bg--busy { animation: none; }
+  .gx-orb__glow, .gx-orb__body, .gx-card__stripe, .gx-orbbar__pill, .gx-orbbar__icon { transition: none; }
+}
+
+/* Keyboard focus on the radial canvas's own controls. They are bare buttons on
+   a translucent panel, so without a named ring the only cue is the UA default,
+   which disappears against the orb gradient. */
+.gx-orbbar button:focus-visible,
+.gx-orbbar__input:focus-visible,
+.gx-orbcats__toggle:focus-visible,
+.gx-path__cancel:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* ----------------------------------------------------------------- panel --- */

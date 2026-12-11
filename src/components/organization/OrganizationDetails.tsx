@@ -2,6 +2,7 @@ import { Fragment, useState, useEffect } from 'react';
 import type { Organization } from '../../App';
 import { API_BASE } from '../../api/client';
 import { getAccessToken } from '../../utils/authTokens';
+import './OrganizationDetails.css';
 
 interface Props {
   organization: Organization;
@@ -46,8 +47,8 @@ export default function OrganizationDetails({ organization, onEdit, onArchive, o
     fetch(`${API_BASE}/organizations/${organization.tenantId}/${organization.id}/audit`, {
       headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
     })
-      .then((r) => r.json())
-      .then((rows) => setAuditLogs(Array.isArray(rows) ? rows : []))
+      .then((r) => { if (!r.ok) throw new Error('Failed to load audit log'); return r.json(); })
+      .then((rows) => { if (!Array.isArray(rows)) throw new Error('Audit log is unavailable'); setAuditLogs(rows); })
       .catch((e: any) => setAuditError(e.message))
       .finally(() => setAuditLoading(false));
   }, [organization.tenantId, organization.id]);
@@ -151,40 +152,35 @@ export default function OrganizationDetails({ organization, onEdit, onArchive, o
   ];
 
   return (
-    <div>
+    <div className="org-details">
       <button onClick={onBack}>← Back</button>
       <h2>{organization.name}</h2>
 
-      <div style={{ display: 'flex', gap: 4, marginBottom: 16 }}>
+      <nav className="org-details__tabs" aria-label="Organization details sections">
         {tabs.map((t) => (
           <button
             key={t.key}
+            type="button"
+            aria-pressed={tab === t.key}
             onClick={() => setTab(t.key)}
-            style={{
-              padding: '6px 14px',
-              border: '1px solid var(--border-default)',
-              borderRadius: 6,
-              background: tab === t.key ? 'var(--action-primary)' : 'var(--surface-card)',
-              color: tab === t.key ? '#fff' : 'var(--content-primary)',
-              cursor: 'pointer',
-            }}
+            className="org-details__tab"
           >
             {t.label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {tab === 'details' && (
         <>
-          <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '8px 16px' }}>
+          <dl className="org-details__fields">
             {fields.map(([label, value]) => (
               <Fragment key={label}>
-                <dt style={{ fontWeight: 'bold' }}>{label}</dt>
+                <dt>{label}</dt>
                 <dd>{value ?? '—'}</dd>
               </Fragment>
             ))}
           </dl>
-          <div style={{ marginTop: 16 }}>
+          <div className="org-details__actions" aria-label="Organization actions">
             <button onClick={onEdit}>Edit</button>
             <button onClick={onArchive} style={{ marginLeft: 8 }}>Archive</button>
             {onViewDepartments && <button onClick={onViewDepartments} style={{ marginLeft: 8 }}>View Departments</button>}
@@ -206,17 +202,17 @@ export default function OrganizationDetails({ organization, onEdit, onArchive, o
       )}
 
       {tab === 'structure' && (
-        <div>
+        <div className="org-details__panel">
           <h3>Organization Structure</h3>
           {structureLoading ? <p>Loading structure…</p>
             : structureError ? <p style={{ color: 'var(--status-crit)' }}>Error: {structureError}</p>
             : structure ? (
               <>
                 <div style={{ marginBottom: 16 }}>
-                  <strong>{structure.departments?.length ?? 0} departments</strong>
+                  <strong>{structure.departments ? `${structure.departments.length} departments` : 'Departments not available'}</strong>
                 </div>
-                {structure.departments?.length === 0 ? (
-                  <p>No departments found.</p>
+                {!structure.departments || structure.departments.length === 0 ? (
+                  <p>{structure.departments ? 'No records yet' : 'Not available'}</p>
                 ) : (
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
@@ -230,7 +226,7 @@ export default function OrganizationDetails({ organization, onEdit, onArchive, o
                       {structure.departments.map((d: any) => (
                         <tr key={d.id}>
                           <td style={{ padding: 8 }}>{d.name}</td>
-                          <td style={{ padding: 8 }}>{structure.peopleByDepartment?.[d.id] ?? 0}</td>
+                          <td style={{ padding: 8 }}>{structure.peopleByDepartment?.[d.id] ?? '—'}</td>
                           <td style={{ padding: 8 }}>{structure.heads?.[d.id] ? (headNames[String(structure.heads[d.id])] ?? '—') : '—'}</td>
                         </tr>
                       ))}
@@ -245,7 +241,7 @@ export default function OrganizationDetails({ organization, onEdit, onArchive, o
       )}
 
       {tab === 'quality' && (
-        <div>
+        <div className="org-details__panel">
           <h3>Data Completeness</h3>
           {qualityLoading ? <p>Loading data quality…</p>
             : qualityError ? <p style={{ color: 'var(--status-crit)' }}>Error: {qualityError}</p>
@@ -257,7 +253,7 @@ export default function OrganizationDetails({ organization, onEdit, onArchive, o
                 <div style={{ marginBottom: 16 }}>
                   <span>{quality.totalPeople} people · {quality.totalDepartments} departments</span>
                 </div>
-                {quality.issues?.length === 0 ? (
+                {quality.issues == null ? <p className="org-details__empty">Issue details are not available.</p> : quality.issues.length === 0 ? (
                   <p style={{ color: 'var(--status-good)' }}>No data quality issues found.</p>
                 ) : (
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -291,7 +287,7 @@ export default function OrganizationDetails({ organization, onEdit, onArchive, o
       )}
 
       {tab === 'audit' && (
-        <div>
+        <div className="org-details__panel">
           <h3>Audit Log</h3>
           {auditLoading ? <p>Loading audit log…</p>
             : auditError ? <p style={{ color: 'var(--status-crit)' }}>Error loading audit log: {auditError}</p>

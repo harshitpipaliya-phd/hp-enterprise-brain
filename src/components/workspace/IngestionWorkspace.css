@@ -34,6 +34,7 @@
 
 .ingestion-pipeline-step {
   display: grid;
+  align-content: start;
   gap: 8px;
   justify-items: center;
   padding: var(--space-4);
@@ -314,6 +315,9 @@
 }
 
 .ingestion-mapping-grid label {
+  /* Description row takes the slack so every select sits on the same baseline
+     whether its help text wraps to one line or two. */
+  grid-template-rows: 1fr auto;
   padding: var(--space-3);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xs);
@@ -371,6 +375,8 @@
   align-items: center;
 }
 
+.ingestion-commit-row .ingestion-primary { flex: none; white-space: nowrap; }
+
 .ingestion-commit-row p {
   max-width: 74ch;
   color: var(--content-secondary);
@@ -421,7 +427,42 @@
 }
 
 .ingestion-validation-row span[data-ok='true'] {
-  color: var(--color-green-700);
+  color: var(--feedback-success-content, var(--color-green-700));
+}
+
+/* DARK THEME. The active step, the gold status pills and the dropzone wash
+   were built from raw gold-100 / ink-850 swatches, which do not flip with the
+   theme: pale-on-pale text in the active step and near-invisible pills. */
+[data-theme='dark'] .ingestion-pipeline-step[data-active='true'] {
+  color: var(--content-primary);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-gold-600) 26%, var(--surface-card)), var(--surface-card));
+}
+[data-theme='dark'] .ingestion-pipeline-step[data-active='true'] small { color: var(--content-secondary); }
+[data-theme='dark'] .ingestion-status,
+[data-theme='dark'] .ingestion-column-list span {
+  background: color-mix(in srgb, var(--color-gold-600) 24%, var(--surface-card));
+  color: var(--accent-intelligence);
+}
+[data-theme='dark'] .ingestion-dropzone {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-gold-600) 12%, transparent), transparent),
+    var(--surface-inset);
+}
+
+/* Keyboard focus: the dropzone and primary action are bare buttons. */
+.ingestion-dropzone:focus-visible,
+.ingestion-primary:focus-visible,
+.ingestion-card-head .eb-pill-btn:focus-visible,
+.ingestion-mapping-grid select:focus-visible,
+.ingestion-source-field input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ingestion-dropzone,
+  .ingestion-primary,
+  .ingestion-pipeline-step { transition: none; animation: none; }
 }
 
 @media (max-width: 1100px) {
@@ -436,13 +477,16 @@
 
 @media (max-width: 680px) {
   .ingestion-page { padding: var(--space-4); }
+  /* Six full-width rows made the step strip taller than the form it guides;
+     two columns keeps it a glance. */
+  .ingestion-pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ingestion-pipeline-step { padding: var(--space-3); }
   .ingestion-card-head,
   .ingestion-commit-row,
   .ingestion-validation-row {
     align-items: stretch;
     flex-direction: column;
   }
-  .ingestion-pipeline,
   .ingestion-form-grid,
   .ingestion-mapping-grid,
   .ingestion-profile,

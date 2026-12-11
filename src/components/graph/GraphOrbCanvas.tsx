@@ -101,12 +101,13 @@ export function GraphOrbCanvas({
   onSelect, onExpand, onCollapse, onClearFocus, onExpandAll, onCollapseAll, expandAllBusy,
   fitToken, focusToken = 0, organizationName,
 }: GraphOrbCanvasProps) {
-  // Light by default, the same first-open state the other three drawing
-  // modes get from the app's own theme. This canvas has no CSS tokens to
-  // inherit that from — its own SURFACE dictionary is independent of the
-  // app's theme — so it carries its own matching default; its sun/moon
-  // button still switches it to dark per session from here.
-  const [theme, setTheme] = useState<Theme>('light');
+  // Opens in the app's own theme, the same first-open state the other three
+  // drawing modes get. This canvas has no CSS tokens to inherit that from, so
+  // it reads the theme attribute once at mount; a light island inside the dark
+  // app looked like a rendering fault. Its sun/moon button still switches it.
+  const [theme, setTheme] = useState<Theme>(() => (
+    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
+  ));
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
   const [showCategories, setShowCategories] = useState(false);

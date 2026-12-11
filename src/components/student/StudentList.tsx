@@ -105,7 +105,12 @@ export default function StudentList({ tenantId, onSelect }: Props) {
       // overwrite the current one.
       if (ticket !== sequence.current) return;
       setRows(Array.isArray(result?.data) ? result.data : []);
-      setTotal(Number(result?.total ?? 0));
+      // A response with no total is not an empty roster; saying "No students"
+      // for it would be a fabricated zero.
+      if (typeof result?.total !== 'number' || !Number.isFinite(result.total)) {
+        throw new Error('The server did not report how many students there are.');
+      }
+      setTotal(result.total);
     } catch (e: any) {
       if (ticket !== sequence.current) return;
       setError(e?.message ?? 'Could not load students.');

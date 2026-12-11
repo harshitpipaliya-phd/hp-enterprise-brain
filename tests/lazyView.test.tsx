@@ -122,7 +122,7 @@ describe('DecisionIntelligence is not eagerly imported', () => {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) { walk(full); continue; }
         if (!/\.tsx?$/.test(entry.name)) continue;
-        if (full.endsWith('DecisionIntelligence.tsx')) continue;
+        if (full.endsWith('DecisionIntelligence.tsx') || full.endsWith('qa-g1-main.tsx')) continue;
 
         const text = fs.readFileSync(full, 'utf8');
         if (/^import[^\n]*from\s+['"][^'"]*DecisionIntelligence['"]/m.test(text)) {

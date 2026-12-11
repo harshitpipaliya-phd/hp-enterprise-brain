@@ -101,13 +101,13 @@ describe('role matrix', () => {
   // What a read-only or unrecognised role must never be offered: anything that writes, executes,
   // approves, administers or configures.
   const WRITE_OR_GOVERNANCE_VIEWS: View[] = [
-    'signals', 'evidence', 'cases', 'deliberation', 'executions', 'ingestion', 'tasks', 'policies',
+    'signals', 'evidence', 'cases', 'deliberation', 'executions', 'ingestion', 'coverage', 'tasks', 'policies',
     'esolibrary', 'ai', 'agents', 'list', 'workflow', ...SETTINGS_MANAGE_VIEWS,
   ];
 
   // Current menu sizes. admin is derived: it sees every view the nav declares.
   const EXPECTED: Record<string, number> = {
-    tenant_admin: 36,
+    tenant_admin: 37,
     manager: 18,
     analyst: 18,
     viewer: 12,
