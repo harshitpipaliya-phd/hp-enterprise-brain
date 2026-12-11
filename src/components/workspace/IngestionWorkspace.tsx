@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, ClipboardCheck, FileArchive, FileCode2, FileImage, FileJson, FileSpreadsheet, FileText, ListChecks, Radio, RefreshCw, SearchCheck, ShieldCheck, Upload, UploadCloud, Wand2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, FileArchive, FileCode2, FileImage, FileJson, FileSpreadsheet, FileText, ListChecks, Radio, RefreshCw, SearchCheck, ShieldCheck, Upload, UploadCloud, Wand2 } from 'lucide-react';
 import { CANONICAL_FIELDS, REQUIRED_FIELDS, ingestionApi } from '../../api/ingestion';
 import type { CanonicalField, CommitResponse, DataSourceRow, IngestionPreview } from '../../api/ingestion';
 import { ApiError } from '../../api/client';
@@ -7,6 +7,10 @@ import { useToast } from '../Toast';
 import type { View } from '../../App';
 import { HeaderActions, PageHeader } from '../../ui';
 import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
+import DatabaseConnector from './DatabaseConnector/DatabaseConnector';
+import ConnectorHub from './DatabaseConnector/ConnectorHub';
+import GoogleDrive from './DatabaseConnector/GoogleDrive';
+import './DatabaseConnector/DatabaseConnector.css';
 import './IngestionWorkspace.css';
 
 const ACCEPTED = '.csv,.xls,.xlsx,.pdf,.doc,.docx,.txt,.json,.xml,.html,.htm,.md,.markdown,.zip,.sql,.png,.jpg,.jpeg';
@@ -118,7 +122,9 @@ function normalizePreview(value: unknown): IngestionPreview {
   };
 }
 
-export default function IngestionWorkspace({ tenantId, onNavigate, onExploreModuleInGraph }: { tenantId: string; onNavigate?: (view: View) => void; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void }) {
+type WorkspaceProps = { tenantId: string; onNavigate?: (view: View) => void; /** Phase 4 Decentralized Knowledge Graph. */ onExploreModuleInGraph?: () => void };
+
+function FileIngestion({ tenantId, onNavigate, onExploreModuleInGraph }: WorkspaceProps) {
   const { showToast } = useToast();
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [sources, setSources] = useState<DataSourceRow[]>([]);
@@ -514,5 +520,24 @@ export default function IngestionWorkspace({ tenantId, onNavigate, onExploreModu
         </section>
       )}
     </div>
+  );
+}
+
+/** Enterprise Connect: the hub, plus the unchanged file-upload flow and the Database Connector. */
+export default function IngestionWorkspace(props: WorkspaceProps) {
+  // Google sends the browser back with ?drive=connected|denied|error: land on the Drive screen, then clean the URL.
+  const [mode, setMode] = useState<'hub' | 'file' | 'database' | 'drive'>(() => (new URLSearchParams(window.location.search).has('drive') ? 'drive' : 'hub'));
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.has('drive')) { p.delete('drive'); p.delete('reason'); const q = p.toString(); window.history.replaceState(null, '', window.location.pathname + (q ? `?${q}` : '') + window.location.hash); }
+  }, []);
+  if (mode === 'hub') return <div className="ingestion-page"><ConnectorHub onOpen={setMode} /></div>;
+  return (
+    <>
+      <div className="ingestion-page" style={{ paddingBottom: 0 }}>
+        <button type="button" className="dbc-btn hub-back" onClick={() => setMode('hub')}><ArrowLeft size={14} />Enterprise Connect</button>
+      </div>
+      {mode === 'file' ? <FileIngestion {...props} /> : mode === 'drive' ? <div className="ingestion-page"><GoogleDrive /></div> : <div className="ingestion-page"><DatabaseConnector /></div>}
+    </>
   );
 }
