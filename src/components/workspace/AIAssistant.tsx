@@ -8,6 +8,7 @@ import { conversationApi } from '../../api/conversation';
 import { aiApi } from '../../api/ai';
 import { contextGraphApi, isContextGraphSubjectType, type ContextGraphResponse } from '../../api/contextGraph';
 import { knowledgeAskApi, type KnowledgeAskResponse } from '../../api/knowledgeAsk';
+import { sharedContextApi, type SharedContextObject } from '../../api/sharedContext';
 import { useTheme } from '../../hooks/useTheme';
 import { contextPayload, type ScreenObject } from '../../utils/screenContext';
 import { ExploreInGraphButton } from '../graph/ExploreInGraphButton';
@@ -634,6 +635,29 @@ function ContextPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantId, selectedResult?.entityType, selectedResult?.id]);
 
+  // DISPLAY ONLY — never sent to any other endpoint. The real chat/ask
+  // request below (askGroundedQuestion) resolves its OWN context
+  // server-side, from that request's own verified identity; this fetch
+  // exists only to show role/provenance info in this panel. See
+  // src/api/sharedContext.ts's own docblock.
+  const [sharedContext, setSharedContext] = useState<SharedContextObject | null>(null);
+
+  useEffect(() => {
+    if (!selectedResult || !isContextGraphSubjectType(selectedResult.entityType)) {
+      setSharedContext(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    sharedContextApi.show(tenantId, { entityType: selectedResult.entityType, entityId: selectedResult.id })
+      .then((data) => { if (!cancelled) setSharedContext(data); })
+      .catch(() => { if (!cancelled) setSharedContext(null); });
+
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenantId, selectedResult?.entityType, selectedResult?.id]);
+
   const [askQuery, setAskQuery] = useState('');
   const [askLoading, setAskLoading] = useState(false);
   const [askResult, setAskResult] = useState<KnowledgeAskResponse | null>(null);
@@ -706,6 +730,8 @@ function ContextPanel({
               {!contextGraphLoading && !contextGraphError && contextGraph && (
                 <ContextGraphSummary theme={theme} data={contextGraph} onExploreInGraph={onExploreInGraph} />
               )}
+
+              {sharedContext && <SharedContextSummary theme={theme} data={sharedContext} />}
             </div>
           )}
 
@@ -733,6 +759,35 @@ function ContextPanel({
         </>
       )}
     </aside>
+  );
+}
+
+/**
+ * DISPLAY ONLY. Shows the caller's own role/category and an honest
+ * verified-vs-total count of the knowledge references the backend attempted
+ * — never a filter or a request parameter. `knowledgeGraphSource`'s
+ * `'mixed'` value is deliberately not shown as if it meant "verified": the
+ * per-reference `verified` count below is the only thing this panel treats
+ * as meaningful about provenance.
+ */
+function SharedContextSummary({ theme, data }: {
+  theme: ReturnType<typeof useTheme>;
+  data: SharedContextObject;
+}) {
+  const total = data.knowledgeRefs.length;
+  const verified = data.knowledgeRefs.filter((ref) => ref.verified).length;
+
+  return (
+    <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${theme.border}`, fontSize: 11, color: theme.textMuted }}>
+      {data.roleCategory && <div>Viewing as: {data.roleCategory}</div>}
+      {total > 0 && (
+        <div>
+          Knowledge graph: {verified} of {total} reference{total === 1 ? '' : 's'} verified
+          {verified < total ? ' (some unverified or not yet synced)' : ''}
+        </div>
+      )}
+      {data.situation && <div>Situation: {data.situation}</div>}
+    </div>
   );
 }
 
