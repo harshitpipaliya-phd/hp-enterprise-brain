@@ -1,0 +1,40 @@
+/* Microsoft connectors (SharePoint, Outlook). Builds on the Google Drive screen classes; nothing here changes them. */
+.ms-note { color: var(--content-secondary); font-size: 12px; line-height: 1.45; }
+.ms-sub { overflow-wrap: anywhere; }
+.ms-tile-hint { overflow-wrap: anywhere; font-size: 11px; color: var(--content-secondary); font-weight: 400; }
+.ms .gd-tile .gd-open { text-align: left; }
+.ms .gd-crumbs { max-width: 100%; }
+.ms .gd-crumbs button:focus-visible, .ms .gd-open:focus-visible, .ms-seg button:focus-visible, .ms-switch:focus-visible, .ms-checks input:focus-visible, .ms .gd-eye:focus-visible { outline: 2px solid var(--action-primary); outline-offset: 2px; }
+
+.ms-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ms-picker-head h3 { margin: 0; }
+.ms-count { font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-default); background: var(--surface-inset); color: var(--content-secondary); }
+.ms-count[data-full='true'] { border-color: var(--status-warn); color: var(--status-warn); }
+
+.ms-checks { list-style: none; margin: 0; padding: 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; max-height: 360px; overflow: auto; }
+.ms-checks li { border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface-card); transition: border-color .2s, box-shadow .2s; }
+.ms-checks li[data-on='true'] { border-color: var(--action-primary); box-shadow: 0 0 0 3px var(--accent-intelligence-glow, rgba(224,187,98,.25)); }
+.ms-checks label { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 10px 12px; cursor: pointer; font-size: 13.5px; }
+.ms-checks label:has(input:disabled) { cursor: not-allowed; opacity: .55; }
+.ms-checks input { width: 16px; height: 16px; accent-color: var(--action-primary); }
+.ms-check-name { font-weight: 600; overflow-wrap: anywhere; }
+.ms-checks small { grid-column: 2; }
+
+.ms-options { display: grid; gap: 12px; }
+.ms-option { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--border-subtle); background: var(--surface-card); }
+.ms-option > span { display: grid; gap: 2px; min-width: 0; flex: 1 1 220px; font-size: 13.5px; }
+.ms-switch { position: relative; flex: none; width: 46px; height: 26px; padding: 0; border-radius: 999px; border: 1px solid var(--border-default); background: var(--surface-inset); cursor: pointer; transition: background .2s, border-color .2s; }
+.ms-switch i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--content-secondary); transition: transform .2s, background .2s; }
+.ms-switch[aria-checked='true'] { background: var(--action-primary); border-color: var(--action-primary); }
+.ms-switch[aria-checked='true'] i { transform: translateX(20px); background: #fff; }
+.ms-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; border: 1px solid var(--border-default); background: var(--surface-inset); }
+.ms-seg button { padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--content-secondary); font: inherit; font-size: 12.5px; cursor: pointer; transition: background .2s, color .2s; }
+.ms-seg button:hover { color: var(--content-primary); }
+.ms-seg button[data-on='true'] { background: var(--action-primary); color: var(--action-content, var(--content-on-accent)); font-weight: 600; }
+
+.ms-privacy { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--accent-intelligence, var(--border-default)); background: var(--surface-inset); color: var(--content-primary); }
+.ms-privacy svg { flex: none; margin-top: 2px; color: var(--accent-intelligence-deep, var(--content-secondary)); }
+.ms-privacy ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; }
+
+@media (max-width: 520px) { .ms-seg { width: 100%; } .ms-seg button { flex: 1; padding-inline: 6px; } }
+@media (prefers-reduced-motion: reduce) { .ms *, .ms-switch i { transition-duration: .01ms !important; animation: none !important; } }

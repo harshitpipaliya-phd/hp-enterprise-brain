@@ -5,11 +5,11 @@ import type { ErrorInfo } from './helpers';
 const PILL_LABEL: Record<string, string> = {
   connected: 'Connected', untested: 'Untested', failed: 'Failed', credentials_invalid: 'Credentials invalid',
   unreachable: 'Unreachable', disconnected: 'Disconnected', none: 'No mapping', draft: 'Draft', approved: 'Approved',
-  needs_review: 'Needs review', queued: 'Queued', running: 'Running', success: 'Success', partial: 'Partial', blocked: 'Blocked', reauthorize: 'Reconnect needed',
+  needs_review: 'Needs review', queued: 'Queued', running: 'Running', success: 'Success', partial: 'Partial', blocked: 'Blocked', reauthorize: 'Reconnect needed', syncing: 'Syncing', error: 'Error',
 };
 const PILL_TONE: Record<string, string> = {
   connected: 'good', approved: 'good', success: 'good', untested: 'neutral', none: 'neutral', draft: 'warn', needs_review: 'warn',
-  partial: 'warn', queued: 'info', running: 'info', failed: 'crit', credentials_invalid: 'crit', unreachable: 'crit', blocked: 'crit', disconnected: 'neutral', reauthorize: 'warn',
+  partial: 'warn', queued: 'info', running: 'info', failed: 'crit', credentials_invalid: 'crit', unreachable: 'crit', blocked: 'crit', disconnected: 'neutral', reauthorize: 'warn', syncing: 'info', error: 'crit',
 };
 
 export function Pill({ value }: { value: string }) {
