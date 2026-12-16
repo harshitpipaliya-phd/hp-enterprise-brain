@@ -1,6 +1,6 @@
 /** Connector catalogue. `implemented` entries are backed by real backend code; everything else is `planned` and never offered as functional. */
 export type CatalogStatus = 'implemented' | 'planned';
-export type CatalogOpen = 'file' | 'database' | 'drive';
+export type CatalogOpen = 'file' | 'database' | 'drive' | 'sharepoint' | 'outlook';
 export type CategoryId = 'knowledge' | 'databases' | 'communication' | 'business' | 'hrms' | 'work' | 'external' | 'custom';
 export interface CatalogItem {
   id: string; name: string; category: CategoryId; description: string; status: CatalogStatus;
@@ -24,6 +24,10 @@ export const CATALOG: CatalogItem[] = [
     description: 'Upload CSV, Excel, PDF or documents and import them.', capabilities: ['Preview', 'Column mapping'] },
   { id: 'gdrive', name: 'Google Drive', category: 'knowledge', status: 'implemented', opens: 'drive',
     description: 'Read one Google Drive folder of documents, read-only.', capabilities: ['Docs & Sheets text', 'Read-only'] },
+  { id: 'sharepoint', name: 'SharePoint', category: 'knowledge', status: 'implemented', opens: 'sharepoint',
+    description: 'Read one SharePoint library or folder of documents, read-only.', capabilities: ['Text files', 'Read-only'] },
+  { id: 'outlook', name: 'Outlook', category: 'communication', status: 'implemented', opens: 'outlook',
+    description: 'Read the mail folders and calendar you choose, read-only.', capabilities: ['Mail & calendar', 'Read-only'] },
   sql('mysql', 'MySQL', 'Import one organization from your MySQL database, read-only.'),
   sql('mariadb', 'MariaDB', 'Import one organization from your MariaDB database, read-only.'),
   sql('pgsql', 'PostgreSQL', 'Import one organization from your PostgreSQL database, read-only.'),
@@ -31,7 +35,7 @@ export const CATALOG: CatalogItem[] = [
 ];
 
 /** Shown as plain text, not cards, so the page stays simple. None of these exist yet. */
-export const COMING_SOON = ['SharePoint', 'OneDrive', 'Gmail', 'Slack', 'Salesforce', 'REST API'];
+export const COMING_SOON = ['OneDrive', 'Gmail', 'Slack', 'Salesforce', 'REST API'];
 
 export function filterCatalog(items: CatalogItem[], query: string, category: CategoryId | 'all', status: 'all' | CatalogStatus): CatalogItem[] {
   const q = query.trim().toLowerCase();

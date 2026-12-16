@@ -10,6 +10,9 @@ import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import DatabaseConnector from './DatabaseConnector/DatabaseConnector';
 import ConnectorHub from './DatabaseConnector/ConnectorHub';
 import GoogleDrive from './DatabaseConnector/GoogleDrive';
+import SharePoint from './DatabaseConnector/SharePoint';
+import Outlook from './DatabaseConnector/Outlook';
+import type { MsCallback } from './DatabaseConnector/useMicrosoft';
 import './DatabaseConnector/DatabaseConnector.css';
 import './IngestionWorkspace.css';
 
@@ -523,21 +526,43 @@ function FileIngestion({ tenantId, onNavigate, onExploreModuleInGraph }: Workspa
   );
 }
 
+type Mode = 'hub' | 'file' | 'database' | 'drive' | 'sharepoint' | 'outlook';
+
+/** Microsoft returns the browser with ?microsoft=connected|denied|error&service=sharepoint|outlook. */
+function microsoftReturn(): { mode: 'sharepoint' | 'outlook'; result: NonNullable<MsCallback> } | null {
+  const p = new URLSearchParams(window.location.search);
+  const r = p.get('microsoft'); const s = p.get('service');
+  if ((r === 'connected' || r === 'denied' || r === 'error') && (s === 'sharepoint' || s === 'outlook')) return { mode: s, result: r };
+  return null;
+}
+
 /** Enterprise Connect: the hub, plus the unchanged file-upload flow and the Database Connector. */
 export default function IngestionWorkspace(props: WorkspaceProps) {
-  // Google sends the browser back with ?drive=connected|denied|error: land on the Drive screen, then clean the URL.
-  const [mode, setMode] = useState<'hub' | 'file' | 'database' | 'drive'>(() => (new URLSearchParams(window.location.search).has('drive') ? 'drive' : 'hub'));
+  // Google sends the browser back with ?drive=..., Microsoft with ?microsoft=...&service=...: land on that screen, then clean the URL.
+  const [msReturn, setMsReturn] = useState(microsoftReturn);
+  const [mode, setMode] = useState<Mode>(() => {
+    const ms = microsoftReturn();
+    if (ms) return ms.mode;
+    return new URLSearchParams(window.location.search).has('drive') ? 'drive' : 'hub';
+  });
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.has('drive')) { p.delete('drive'); p.delete('reason'); const q = p.toString(); window.history.replaceState(null, '', window.location.pathname + (q ? `?${q}` : '') + window.location.hash); }
+    if (!p.has('drive') && !p.has('microsoft') && !p.has('service')) return;
+    p.delete('drive'); p.delete('reason'); p.delete('microsoft'); p.delete('service');
+    const q = p.toString(); window.history.replaceState(null, '', window.location.pathname + (q ? `?${q}` : '') + window.location.hash);
   }, []);
-  if (mode === 'hub') return <div className="ingestion-page"><ConnectorHub onOpen={setMode} /></div>;
+  const open = (m: Mode) => { setMsReturn(null); setMode(m); };
+  if (mode === 'hub') return <div className="ingestion-page"><ConnectorHub onOpen={open} /></div>;
   return (
     <>
       <div className="ingestion-page" style={{ paddingBottom: 0 }}>
-        <button type="button" className="dbc-btn hub-back" onClick={() => setMode('hub')}><ArrowLeft size={14} />Enterprise Connect</button>
+        <button type="button" className="dbc-btn hub-back" onClick={() => open('hub')}><ArrowLeft size={14} />Enterprise Connect</button>
       </div>
-      {mode === 'file' ? <FileIngestion {...props} /> : mode === 'drive' ? <div className="ingestion-page"><GoogleDrive /></div> : <div className="ingestion-page"><DatabaseConnector /></div>}
+      {mode === 'file' ? <FileIngestion {...props} />
+        : mode === 'drive' ? <div className="ingestion-page"><GoogleDrive /></div>
+        : mode === 'sharepoint' ? <div className="ingestion-page"><SharePoint callback={msReturn?.mode === 'sharepoint' ? msReturn.result : null} /></div>
+        : mode === 'outlook' ? <div className="ingestion-page"><Outlook callback={msReturn?.mode === 'outlook' ? msReturn.result : null} /></div>
+        : <div className="ingestion-page"><DatabaseConnector /></div>}
     </>
   );
 }
