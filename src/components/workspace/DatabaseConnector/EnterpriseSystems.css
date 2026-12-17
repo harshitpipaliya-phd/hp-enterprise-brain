@@ -1,0 +1,22 @@
+/* Enterprise System Connectors (SAP OData, Odoo, ServiceNow). Reuses .dbc-* and .gd-* design tokens. */
+.esys-head { display: flex; justify-content: space-between; gap: var(--space-4); align-items: flex-start; flex-wrap: wrap; }
+.esys-head h2 { display: flex; align-items: center; gap: 8px; }
+.esys-head p { max-width: 64ch; color: var(--content-secondary, inherit); }
+.esys-url { word-break: break-all; opacity: 0.85; font-family: var(--mono); font-size: 12px; }
+.esys-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--space-3); }
+.esys-secret { display: flex; gap: 6px; align-items: center; }
+.esys-secret input { flex: 1; min-width: 0; }
+.esys-scope { border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: var(--space-3); display: grid; gap: var(--space-2); background: var(--surface-inset); }
+.esys-scope legend { font-weight: 600; padding: 0 6px; }
+.esys-checklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; max-height: 260px; overflow: auto; }
+.esys-item { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--surface-card); font-size: 12.5px; cursor: pointer; }
+.esys-item strong { display: block; font-size: 13px; }
+.esys-item small { display: block; color: var(--content-secondary); font-size: 11.5px; overflow-wrap: anywhere; }
+.esys-scroll { overflow-x: auto; }
+.esys-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.esys-tag { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--surface-inset); border: 1px solid var(--border-default); }
+
+@media (max-width: 520px) {
+  .esys-cols, .esys-checklist { grid-template-columns: 1fr; }
+  .dbc-grid { grid-template-columns: 1fr; }
+}

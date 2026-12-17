@@ -12,6 +12,42 @@ import ConnectorHub from './DatabaseConnector/ConnectorHub';
 import GoogleDrive from './DatabaseConnector/GoogleDrive';
 import SharePoint from './DatabaseConnector/SharePoint';
 import Outlook from './DatabaseConnector/Outlook';
+import OneDrive from './DatabaseConnector/OneDrive';
+import Teams from './DatabaseConnector/Teams';
+import Gmail from './DatabaseConnector/Gmail';
+import GoogleCalendar from './DatabaseConnector/GoogleCalendar';
+import Slack from './DatabaseConnector/Slack';
+import RestApi from './DatabaseConnector/RestApi';
+import S3Connector from './DatabaseConnector/S3Connector';
+import LocalFsConnector from './DatabaseConnector/LocalFsConnector';
+import NotionConnector from './DatabaseConnector/NotionConnector';
+import ConfluenceConnector from './DatabaseConnector/ConfluenceConnector';
+import JiraConnector from './DatabaseConnector/JiraConnector';
+import SalesforceConnector from './DatabaseConnector/SalesforceConnector';
+import HubSpotConnector from './DatabaseConnector/HubSpotConnector';
+import ZohoCrmConnector from './DatabaseConnector/ZohoCrmConnector';
+import SapConnector from './DatabaseConnector/SapConnector';
+import OdooConnector from './DatabaseConnector/OdooConnector';
+import ServiceNowConnector from './DatabaseConnector/ServiceNowConnector';
+import WorkdayConnector from './DatabaseConnector/WorkdayConnector';
+import DarwinboxConnector from './DatabaseConnector/DarwinboxConnector';
+import OktaConnector from './DatabaseConnector/OktaConnector';
+import EntraConnector from './DatabaseConnector/EntraConnector';
+import SnowflakeConnector from './DatabaseConnector/SnowflakeConnector';
+import BigQueryConnector from './DatabaseConnector/BigQueryConnector';
+import PowerBiConnector from './DatabaseConnector/PowerBiConnector';
+import TableauConnector from './DatabaseConnector/TableauConnector';
+import DataCatalogConnector from './DatabaseConnector/DataCatalogConnector';
+import LineageConnector from './DatabaseConnector/LineageConnector';
+import GitHubConnector from './DatabaseConnector/GitHubConnector';
+import GoogleSearchConnector from './DatabaseConnector/GoogleSearchConnector';
+import GoogleNewsConnector from './DatabaseConnector/GoogleNewsConnector';
+import WorldBankConnector from './DatabaseConnector/WorldBankConnector';
+import DataGovInConnector from './DatabaseConnector/DataGovInConnector';
+import McaConnector from './DatabaseConnector/McaConnector';
+import RbiConnector from './DatabaseConnector/RbiConnector';
+import SebiConnector from './DatabaseConnector/SebiConnector';
+import type { CatalogOpen } from './DatabaseConnector/catalog';
 import type { MsCallback } from './DatabaseConnector/useMicrosoft';
 import './DatabaseConnector/DatabaseConnector.css';
 import './IngestionWorkspace.css';
@@ -526,32 +562,54 @@ function FileIngestion({ tenantId, onNavigate, onExploreModuleInGraph }: Workspa
   );
 }
 
-type Mode = 'hub' | 'file' | 'database' | 'drive' | 'sharepoint' | 'outlook';
+type Mode = 'hub' | CatalogOpen;
+type Ret = { status: 'connected' | 'denied' | 'error'; reason?: string };
+type ReturnMode = 'gmail' | 'gcalendar' | 'slack' | 'confluence' | 'jira' | 'salesforce' | 'hubspot' | 'zohocrm' | 'entra' | 'powerbi';
+const okStatus = (v: string | null): v is Ret['status'] => v === 'connected' || v === 'denied' || v === 'error';
 
-/** Microsoft returns the browser with ?microsoft=connected|denied|error&service=sharepoint|outlook. */
-function microsoftReturn(): { mode: 'sharepoint' | 'outlook'; result: NonNullable<MsCallback> } | null {
+/** OAuth callbacks for Google Workspace, Slack, Atlassian, CRM, Entra ID, and Power BI. */
+function providerReturn(): { mode: ReturnMode; result: Ret } | null {
   const p = new URLSearchParams(window.location.search);
-  const r = p.get('microsoft'); const s = p.get('service');
-  if ((r === 'connected' || r === 'denied' || r === 'error') && (s === 'sharepoint' || s === 'outlook')) return { mode: s, result: r };
+  const s = p.get('service'); const reason = p.get('reason') ?? undefined;
+  const g = p.get('gws'); if (okStatus(g) && (s === 'gmail' || s === 'calendar')) return { mode: s === 'gmail' ? 'gmail' : 'gcalendar', result: { status: g, reason } };
+  const k = p.get('slack'); if (okStatus(k) && s === 'slack') return { mode: 'slack', result: { status: k, reason } };
+  const a = p.get('atlassian'); if (okStatus(a) && (s === 'confluence' || s === 'jira')) return { mode: s, result: { status: a, reason } };
+  const c = p.get('crm'); if (okStatus(c) && (s === 'salesforce' || s === 'hubspot' || s === 'zohocrm')) return { mode: s, result: { status: c, reason } };
+  const h = p.get('hr'); if (okStatus(h) && s === 'entra') return { mode: 'entra', result: { status: h, reason } };
+  const an = p.get('analytics'); if (okStatus(an) && s === 'powerbi') return { mode: 'powerbi', result: { status: an, reason } };
   return null;
 }
 
-/** Enterprise Connect: the hub, plus the unchanged file-upload flow and the Database Connector. */
+/** Microsoft returns the browser with ?microsoft=connected|denied|error&service=sharepoint|outlook. */
+function microsoftReturn(): { mode: 'sharepoint' | 'outlook' | 'onedrive' | 'teams'; result: NonNullable<MsCallback> } | null {
+  const p = new URLSearchParams(window.location.search);
+  const r = p.get('microsoft'); const s = p.get('service');
+  if ((r === 'connected' || r === 'denied' || r === 'error') && (s === 'sharepoint' || s === 'outlook' || s === 'onedrive' || s === 'teams')) return { mode: s, result: r };
+  return null;
+}
+
+/** Enterprise Connect: the hub, plus the unchanged file-upload flow and all connectors. */
 export default function IngestionWorkspace(props: WorkspaceProps) {
-  // Google sends the browser back with ?drive=..., Microsoft with ?microsoft=...&service=...: land on that screen, then clean the URL.
+  // OAuth providers send the browser back with ?drive|microsoft|gws|slack|atlassian|crm|hr|analytics=...: land on that screen, then clean the URL.
   const [msReturn, setMsReturn] = useState(microsoftReturn);
+  const [pvReturn, setPvReturn] = useState(providerReturn);
   const [mode, setMode] = useState<Mode>(() => {
     const ms = microsoftReturn();
     if (ms) return ms.mode;
+    const pv = providerReturn();
+    if (pv) return pv.mode;
     return new URLSearchParams(window.location.search).has('drive') ? 'drive' : 'hub';
   });
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (!p.has('drive') && !p.has('microsoft') && !p.has('service')) return;
+    if (!p.has('drive') && !p.has('microsoft') && !p.has('service') && !p.has('gws') && !p.has('slack') && !p.has('atlassian') && !p.has('crm') && !p.has('hr') && !p.has('analytics')) return;
+    p.delete('gws'); p.delete('slack'); p.delete('atlassian'); p.delete('crm'); p.delete('hr'); p.delete('analytics');
     p.delete('drive'); p.delete('reason'); p.delete('microsoft'); p.delete('service');
     const q = p.toString(); window.history.replaceState(null, '', window.location.pathname + (q ? `?${q}` : '') + window.location.hash);
   }, []);
-  const open = (m: Mode) => { setMsReturn(null); setMode(m); };
+  const open = (m: Mode) => { setMsReturn(null); setPvReturn(null); setMode(m); };
+  const pv = (m: ReturnMode) => (pvReturn?.mode === m ? pvReturn.result : null);
+  const ms = (m: string) => (msReturn?.mode === m ? msReturn.result : null);
   if (mode === 'hub') return <div className="ingestion-page"><ConnectorHub onOpen={open} /></div>;
   return (
     <>
@@ -560,8 +618,43 @@ export default function IngestionWorkspace(props: WorkspaceProps) {
       </div>
       {mode === 'file' ? <FileIngestion {...props} />
         : mode === 'drive' ? <div className="ingestion-page"><GoogleDrive /></div>
-        : mode === 'sharepoint' ? <div className="ingestion-page"><SharePoint callback={msReturn?.mode === 'sharepoint' ? msReturn.result : null} /></div>
-        : mode === 'outlook' ? <div className="ingestion-page"><Outlook callback={msReturn?.mode === 'outlook' ? msReturn.result : null} /></div>
+        : mode === 'sharepoint' ? <div className="ingestion-page"><SharePoint callback={ms('sharepoint')} /></div>
+        : mode === 'onedrive' ? <div className="ingestion-page"><OneDrive callback={ms('onedrive')} /></div>
+        : mode === 'teams' ? <div className="ingestion-page"><Teams callback={ms('teams')} /></div>
+        : mode === 'gmail' ? <div className="ingestion-page"><Gmail callback={pv('gmail')} /></div>
+        : mode === 'gcalendar' ? <div className="ingestion-page"><GoogleCalendar callback={pv('gcalendar')} /></div>
+        : mode === 'slack' ? <div className="ingestion-page"><Slack callback={pv('slack')} /></div>
+        : mode === 'rest' ? <div className="ingestion-page"><RestApi /></div>
+        : mode === 'outlook' ? <div className="ingestion-page"><Outlook callback={ms('outlook')} /></div>
+        : mode === 's3' ? <div className="ingestion-page"><S3Connector /></div>
+        : mode === 'localfs' ? <div className="ingestion-page"><LocalFsConnector /></div>
+        : mode === 'notion' ? <div className="ingestion-page"><NotionConnector /></div>
+        : mode === 'confluence' ? <div className="ingestion-page"><ConfluenceConnector callback={pv('confluence')} /></div>
+        : mode === 'jira' ? <div className="ingestion-page"><JiraConnector callback={pv('jira')} /></div>
+        : mode === 'salesforce' ? <div className="ingestion-page"><SalesforceConnector callback={pv('salesforce')} /></div>
+        : mode === 'hubspot' ? <div className="ingestion-page"><HubSpotConnector callback={pv('hubspot')} /></div>
+        : mode === 'zohocrm' ? <div className="ingestion-page"><ZohoCrmConnector callback={pv('zohocrm')} /></div>
+        : mode === 'sap' ? <div className="ingestion-page"><SapConnector /></div>
+        : mode === 'odoo' ? <div className="ingestion-page"><OdooConnector /></div>
+        : mode === 'servicenow' ? <div className="ingestion-page"><ServiceNowConnector /></div>
+        : mode === 'workday' ? <div className="ingestion-page"><WorkdayConnector /></div>
+        : mode === 'darwinbox' ? <div className="ingestion-page"><DarwinboxConnector /></div>
+        : mode === 'okta' ? <div className="ingestion-page"><OktaConnector /></div>
+        : mode === 'entra' ? <div className="ingestion-page"><EntraConnector callback={pv('entra')} /></div>
+        : mode === 'snowflake' ? <div className="ingestion-page"><SnowflakeConnector /></div>
+        : mode === 'bigquery' ? <div className="ingestion-page"><BigQueryConnector /></div>
+        : mode === 'powerbi' ? <div className="ingestion-page"><PowerBiConnector callback={pv('powerbi')} /></div>
+        : mode === 'tableau' ? <div className="ingestion-page"><TableauConnector /></div>
+        : mode === 'catalog' ? <div className="ingestion-page"><DataCatalogConnector /></div>
+        : mode === 'lineage' ? <div className="ingestion-page"><LineageConnector /></div>
+        : mode === 'github' ? <div className="ingestion-page"><GitHubConnector /></div>
+        : mode === 'gsearch' ? <div className="ingestion-page"><GoogleSearchConnector /></div>
+        : mode === 'gnews' ? <div className="ingestion-page"><GoogleNewsConnector /></div>
+        : mode === 'worldbank' ? <div className="ingestion-page"><WorldBankConnector /></div>
+        : mode === 'datagovin' ? <div className="ingestion-page"><DataGovInConnector /></div>
+        : mode === 'mca' ? <div className="ingestion-page"><McaConnector /></div>
+        : mode === 'rbi' ? <div className="ingestion-page"><RbiConnector /></div>
+        : mode === 'sebi' ? <div className="ingestion-page"><SebiConnector /></div>
         : <div className="ingestion-page"><DatabaseConnector /></div>}
     </>
   );

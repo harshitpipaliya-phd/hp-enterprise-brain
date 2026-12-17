@@ -1,0 +1,158 @@
+/* Shared styles for Group 7 connectors (Atlan/OpenMetadata, dbt/OpenLineage, GitHub).
+   Reuses .dbc-* tokens and layout classes from DatabaseConnector.css. */
+
+.clg-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.clg-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.clg-head p {
+  max-width: 64ch;
+  color: var(--content-secondary, inherit);
+}
+
+.clg-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--space-3);
+}
+
+.clg-secret {
+  display: flex;
+  gap: 6px;
+}
+
+.clg-secret input {
+  flex: 1;
+  min-width: 0;
+}
+
+.clg-url {
+  word-break: break-all;
+  opacity: 0.85;
+}
+
+.clg-muted {
+  font-size: 12px;
+  color: var(--content-secondary);
+}
+
+.clg-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.clg-scroll {
+  overflow-x: auto;
+}
+
+.clg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.clg-table th,
+.clg-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+
+.clg-hook {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.clg-hook h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.clg-reveal {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.clg-copy {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+}
+
+.clg-copy code,
+.clg-help code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.clg-help {
+  font-size: 12.5px;
+}
+
+.clg-help summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.clg-help ul {
+  margin: 6px 0 6px 18px;
+}
+
+.clg-repo-list {
+  display: grid;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+}
+
+.clg-repo-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.clg-repo-item:hover {
+  background: var(--surface-hover);
+}
+
+.clg-repo-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.clg-repo-meta small {
+  color: var(--content-secondary);
+}
+
+@media (max-width: 480px) {
+  .clg-copy {
+    grid-template-columns: 1fr;
+  }
+}

@@ -7,6 +7,8 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 export function hasScope(service: MsService, conn: MsConnection | null | undefined): boolean {
   const s = obj(conn?.scope);
   if (service === 'sharepoint') return !!str(s.site_id) && !!str(s.drive_id);
+  if (service === 'onedrive') return !!str(s.drive_id);
+  if (service === 'teams') return Array.isArray(s.channels) && s.channels.length > 0;
   return Array.isArray(s.folder_ids) && s.folder_ids.some((x) => typeof x === 'string' && x);
 }
 
@@ -17,6 +19,12 @@ export function scopeSummary(service: MsService, conn: MsConnection | null | und
   if (service === 'sharepoint') {
     const parts = [str(s.site_name) || 'SharePoint site', str(s.drive_name) || 'Library', str(s.folder_path) || str(s.folder_name)].filter(Boolean);
     return parts.join(' › ');
+  }
+  if (service === 'onedrive') return ['OneDrive', str(s.folder_path) || str(s.folder_name) || 'whole drive'].join(' › ');
+  if (service === 'teams') {
+    const n = (s.channels as unknown[]).length;
+    const days = typeof s.days_back === 'number' ? s.days_back : null;
+    return `${n} channel${n === 1 ? '' : 's'}${days ? ` · last ${days} days` : ''}`;
   }
   const ids = (s.folder_ids as unknown[]).filter((x) => typeof x === 'string');
   const names = Array.isArray(s.folder_names) ? (s.folder_names as unknown[]).filter((x): x is string => typeof x === 'string' && !!x) : [];

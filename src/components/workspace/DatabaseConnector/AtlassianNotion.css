@@ -1,0 +1,6 @@
+/* Shared styles for Notion, Confluence, and Jira connectors (builds on DatabaseConnector.css, GoogleDrive.css, Slack.css). */
+.an-site-row { display: grid; gap: 6px; }
+.an-site-row select { width: 100%; }
+.an-kind { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border-default); background: var(--surface-inset); color: var(--content-secondary); justify-self: start; }
+.an-note { color: var(--content-secondary); font-size: 12px; line-height: 1.45; }
+@media (max-width: 420px) { .gd-hero { padding: 20px 18px; } .gd-card { padding: 18px; } }

@@ -1,0 +1,4 @@
+/* Gmail + Google Calendar. Builds on GoogleDrive.css and Microsoft.css classes (gd-*, ms-*); nothing here changes them. */
+.gws .gws-reason { font-family: var(--mono); font-size: 11px; color: var(--content-secondary); }
+.gws .gws-share { display: grid; gap: 6px; }
+.gws .gws-share p { margin: 0; }

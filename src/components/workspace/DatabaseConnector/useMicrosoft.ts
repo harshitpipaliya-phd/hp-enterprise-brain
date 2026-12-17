@@ -4,7 +4,7 @@ import { useToast } from '../../Toast';
 import { errorInfo, type ErrorInfo } from './helpers';
 
 const POLL_MS = 3000;
-export const SERVICE_LABEL: Record<MsService, string> = { sharepoint: 'SharePoint', outlook: 'Outlook' };
+export const SERVICE_LABEL: Record<MsService, string> = { sharepoint: 'SharePoint', outlook: 'Outlook', onedrive: 'OneDrive', teams: 'Teams' };
 export type MsCallback = 'connected' | 'denied' | 'error' | null;
 
 /** Animates a number up to its target (skipped under prefers-reduced-motion). */

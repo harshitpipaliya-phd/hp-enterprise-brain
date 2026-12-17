@@ -1,0 +1,24 @@
+/* REST API connector. Reuses the .dbc-* tokens and classes from DatabaseConnector.css. */
+.rest-head { display: flex; justify-content: space-between; gap: var(--space-4); align-items: flex-start; flex-wrap: wrap; }
+.rest-head h2 { display: flex; align-items: center; gap: 8px; }
+.rest-head p { max-width: 62ch; color: var(--content-secondary, inherit); }
+.rest-url { word-break: break-all; opacity: 0.8; }
+.rest-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
+.rest-secret { display: flex; gap: 6px; }
+.rest-secret input { flex: 1; min-width: 0; }
+.rest-muted { font-size: 12px; opacity: 0.75; }
+.rest-scroll { overflow-x: auto; }
+.rest-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rest-table th, .rest-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; max-width: 260px; overflow-wrap: anywhere; }
+.rest-map { border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: var(--space-3); display: grid; gap: var(--space-2); }
+.rest-map legend { font-weight: 600; padding: 0 6px; }
+.rest-hook { border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); display: grid; gap: var(--space-2); }
+.rest-hook h4 { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.rest-copy { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.rest-copy code, .rest-help code { overflow-wrap: anywhere; user-select: all; }
+.rest-reveal { display: grid; gap: var(--space-2); }
+.rest-help { font-size: 12.5px; }
+.rest-help summary { cursor: pointer; font-weight: 600; }
+.rest-help ul { margin: 6px 0 6px 18px; }
+@media (prefers-reduced-motion: no-preference) { .rest-reveal { animation: rest-in 0.2s ease-out; } }
+@keyframes rest-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
