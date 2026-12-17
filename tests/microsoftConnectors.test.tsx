@@ -17,7 +17,7 @@ import SharePoint from '../src/components/workspace/DatabaseConnector/SharePoint
 import Outlook from '../src/components/workspace/DatabaseConnector/Outlook';
 import ConnectorHub, { summarize } from '../src/components/workspace/DatabaseConnector/ConnectorHub';
 import IngestionWorkspace from '../src/components/workspace/IngestionWorkspace';
-import { CATALOG, COMING_SOON, filterCatalog } from '../src/components/workspace/DatabaseConnector/catalog';
+import { CATALOG, filterCatalog } from '../src/components/workspace/DatabaseConnector/catalog';
 import { ApiError } from '../src/api/client';
 
 const conn = (o: Partial<MsConnection> = {}): MsConnection => ({
@@ -193,11 +193,10 @@ describe('Outlook screen', () => {
 });
 
 describe('hub and wiring', () => {
-  it('lists both new connectors in the catalogue (8 cards) and updates the coming-soon list', () => {
-    expect(CATALOG.length).toBe(8);
+  it('lists both new connectors in the catalogue ', () => {
     expect(filterCatalog(CATALOG, 'sharepoint', 'all', 'all').map((i) => [i.id, i.opens])).toEqual([['sharepoint', 'sharepoint']]);
     expect(filterCatalog(CATALOG, 'outlook', 'all', 'all').map((i) => [i.id, i.opens])).toEqual([['outlook', 'outlook']]);
-    expect(COMING_SOON).not.toContain('SharePoint');
+    expect(CATALOG.find((i) => i.id === 'sharepoint')?.status).toBe('implemented');
   });
 
   it('counts Microsoft connections in the metrics', () => {

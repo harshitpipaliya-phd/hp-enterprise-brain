@@ -1,0 +1,34 @@
+/* Slack connector. Builds on the Google Drive / Microsoft screen classes; nothing here changes them. */
+.sl-note { color: var(--content-secondary); font-size: 12px; line-height: 1.45; }
+.sl-sub { overflow-wrap: anywhere; }
+.sl .gd-eye:focus-visible, .sl-checks input:focus-visible, .sl-seg button:focus-visible { outline: 2px solid var(--action-primary); outline-offset: 2px; }
+
+.sl-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sl-picker-head h3 { margin: 0; }
+.sl-count { font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-default); background: var(--surface-inset); color: var(--content-secondary); }
+.sl-count[data-full='true'] { border-color: var(--status-warn); color: var(--status-warn); }
+.sl-search { width: 100%; }
+
+.sl-checks { list-style: none; margin: 0; padding: 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; max-height: 360px; overflow: auto; }
+.sl-checks li { border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface-card); transition: border-color .2s, box-shadow .2s; }
+.sl-checks li[data-on='true'] { border-color: var(--action-primary); box-shadow: 0 0 0 3px var(--accent-intelligence-glow, rgba(224,187,98,.25)); }
+.sl-checks label { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 10px 12px; cursor: pointer; font-size: 13.5px; }
+.sl-checks label:has(input:disabled) { cursor: not-allowed; opacity: .55; }
+.sl-checks input { width: 16px; height: 16px; accent-color: var(--action-primary); }
+.sl-check-name { font-weight: 600; overflow-wrap: anywhere; }
+.sl-checks small { grid-column: 2; }
+.sl-warn { color: var(--status-warn); }
+
+.sl-option { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--border-subtle); background: var(--surface-card); }
+.sl-option > span { display: grid; gap: 2px; min-width: 0; flex: 1 1 220px; font-size: 13.5px; }
+.sl-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; border: 1px solid var(--border-default); background: var(--surface-inset); }
+.sl-seg button { padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--content-secondary); font: inherit; font-size: 12.5px; cursor: pointer; transition: background .2s, color .2s; }
+.sl-seg button:hover { color: var(--content-primary); }
+.sl-seg button[data-on='true'] { background: var(--action-primary); color: var(--action-content, var(--content-on-accent)); font-weight: 600; }
+
+.sl-privacy { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--accent-intelligence, var(--border-default)); background: var(--surface-inset); color: var(--content-primary); }
+.sl-privacy svg { flex: none; margin-top: 2px; color: var(--accent-intelligence-deep, var(--content-secondary)); }
+.sl-privacy ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; }
+
+@media (max-width: 520px) { .sl-seg { width: 100%; } .sl-seg button { flex: 1; padding-inline: 6px; } }
+@media (prefers-reduced-motion: reduce) { .sl *, .sl-checks li { transition-duration: .01ms !important; animation: none !important; } }

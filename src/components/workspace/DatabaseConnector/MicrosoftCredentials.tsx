@@ -23,7 +23,7 @@ export function MicrosoftKeyForm({ state, replacing, busy, permissions, onSave, 
   return (
     <div className="gd-card gd-setup">
       <h3>{replacing ? 'Replace Microsoft app credentials' : 'Connect your Microsoft app'}</h3>
-      <p>Register a free app in Microsoft Entra ID once, then paste its keys here. SharePoint and Outlook share this one app. The secret is stored encrypted and never shown again.</p>
+      <p>Register a free app in Microsoft Entra ID once, then paste its keys here. Your Microsoft connectors (SharePoint, Outlook, OneDrive, Teams) share this one app. The secret is stored encrypted and never shown again.</p>
       <ol className="gd-steps">
         <li>In the <strong>Microsoft Entra admin center</strong>, open <strong>App registrations → New registration</strong> and choose the <strong>Web</strong> platform.</li>
         <li>
