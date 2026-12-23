@@ -48,7 +48,7 @@ describe('Phase 1 KG/CG — Knowledge Graph toggle', () => {
     expect(screen.queryByRole('button', { name: / Knowledge Graph/ })).toBeNull();
   });
 
-  it.each(['agents', 'tasks', 'policies'])(
+  it.each(['agents', 'tasks'])(
     'adds no graph toggle to %s — none of its data is a GraphVocabulary label yet',
     (view) => {
       render(
@@ -61,7 +61,7 @@ describe('Phase 1 KG/CG — Knowledge Graph toggle', () => {
     },
   );
 
-  it.each(['departments', 'people', 'signals', 'evidence', 'decisionintel'])(
+  it.each(['departments', 'people', 'signals', 'evidence', 'decisionintel', 'policies'])(
     'extends the toggle to %s — each already a real GraphVocabulary label',
     async (view) => {
       render(
