@@ -114,12 +114,14 @@ export interface GraphAvailability {
 }
 
 export interface GraphOverview extends GraphPayload {
-  root: { label: string; id: string; key: string | null };
+  root: { label: string; id: string; key: string | null } | null;
   depth: number;
   summary: GraphSummary;
   available: GraphAvailability;
   labels: string[];
   tenantId: string;
+  /** False only when no Organization node has ever been written to this graph at all — not "this tenant has none yet". */
+  populated?: boolean;
 }
 
 export interface GraphExpansion extends GraphPayload {
