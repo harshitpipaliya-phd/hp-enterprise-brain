@@ -410,6 +410,12 @@ export default function GraphExplorer({ tenantId, organizationName, focus, onNav
         return;
       }
 
+      if (overview.populated === false) {
+        setError('This organization’s graph has not been populated yet — the data sync for Organization, Department, People and Student records has not run. This is not a connection problem.');
+        setLoading(false);
+        return;
+      }
+
       merge(overview, true);
       setRootKey(overview.root?.key ?? null);
       setSummary(overview.summary);
