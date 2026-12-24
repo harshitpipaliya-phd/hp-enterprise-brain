@@ -2,7 +2,7 @@ import type { View } from '../App';
 import {
   Activity, Bell, Boxes, Brain, Building2, CalendarClock, ChartNoAxesColumn,
   CircleGauge, ClipboardCheck, Database, FileSearch, FileText, FolderSearch, FolderTree,
-  Gauge, KeyRound, Layers, Library, ListChecks, Network, Notebook, Plug, Radio,
+  Gauge, KeyRound, Layers, Library, Lightbulb, ListChecks, Network, Notebook, Plug, Radio,
   Route, Scale, Search, Settings, ShieldCheck, Sparkles, Target, TrendingUp, Upload,
   Users, Waypoints, Workflow,
 } from 'lucide-react';
@@ -82,6 +82,17 @@ export const VIEW_META: Record<View, ViewMeta> = {
   cases:            { label: 'Cases', section: 'Intelligence Loop', icon: FolderSearch, requiresOrg: true, hidden: true, description: 'Every investigation opened from a signal or a recommendation, across the organization.' },
   deliberation:     { label: 'Deliberation', section: 'Intelligence Loop', icon: Scale, requiresOrg: true, description: 'Open investigations and the decisions waiting on them.' },
   workspace:        { label: 'Intelligence Workspace', section: 'Intelligence Loop', icon: Brain, requiresOrg: true, description: 'What this organization currently knows about itself.' },
+  // Universal Graph Intelligence API's 6th capability (`graph.reason`), EB's
+  // own adapter over the existing IntelligenceSummaryComposer chain — same
+  // capability K12 and G2G each implement over their own detector framework.
+  graphreason:      { label: 'Graph Reasoning', section: 'Intelligence Loop', icon: Lightbulb, requiresOrg: true, description: 'Live root-cause, gap and risk findings for this organization, a department or a person — read-only and unreviewed.' },
+  // The Finding contract (VALIDATED_FACT/HYPOTHESIS/PREDICTION via
+  // SufficiencyCheck) — complementary to, and deliberately distinct from,
+  // graphreason above: that capability returns live, unclassified,
+  // ungoverned findings; this one returns the same PatternDetector/
+  // RiskAnalyzer-derived findings, but classified and with disclosed
+  // evidence/limitations on each one.
+  findings:         { label: 'Findings', section: 'Intelligence Loop', icon: ClipboardCheck, requiresOrg: true, description: 'Every finding classified as a validated fact, a hypothesis or a prediction, each with its own evidence and limitations.' },
   executions:       { label: 'Execution Center', section: 'Intelligence Loop', icon: Workflow, requiresOrg: true, description: 'What has been done about approved decisions, and the result.' },
   // Routable, not a nav entry: reached by "View chain" from a signal row or
   // from a case opened off a recommendation. See viewChain() in App.tsx.

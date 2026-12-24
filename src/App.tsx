@@ -38,6 +38,8 @@ const SIGNAL_CHAIN_VIEW = () => import('./components/signal/SignalChainView');
 const CASES_WORKSPACE = () => import('./components/case/CasesWorkspace');
 const GLOBAL_SEARCH = () => import('./components/workspace/GlobalSearch');
 const AI_INTELLIGENCE = () => import('./components/ai-intelligence/AiIntelligenceApp');
+const GRAPH_REASONING_WORKSPACE = () => import('./components/workspace/GraphReasoningWorkspace');
+const FINDINGS_WORKSPACE = () => import('./components/workspace/FindingsWorkspace');
 // OrganizationIntelligenceHome previously rendered the 'home' view. Home is now
 // Command Center, so the component is no longer mounted anywhere. The file is
 // left in place rather than deleted — it is a complete screen, and nothing here
@@ -64,7 +66,7 @@ import { GlobalLoader } from './ui/GlobalLoader';
 import { API_BASE } from './api/client';
 import { globalLoading } from './ui/globalLoading';
 
-export type View = 'home' | 'list' | 'create' | 'edit' | 'details' | 'archive' | 'departments' | 'people' | 'capabilities' | 'signals' | 'workspace' | 'analytics' | 'executive' | 'graph' | 'agents' | 'evidence' | 'copilot' | 'decisionintel' | 'tasks' | 'deliberation' | 'settings' | 'search' | 'policies' | 'mentalmodels' | 'executions' | 'aiworkspace' | 'aiassistant' | 'knowledgelibrary' | 'memory' | 'esolibrary' | 'commandcenter' | 'kasbaexplorer' | 'ingestion' | 'coverage' | 'ai' | 'signalchain' | 'cases' | 'globalsearch' | 'rbac' | 'workflow' | 'notifications' | 'scheduler' | 'documents' | 'integrations' | 'audit' | 'eventbus' | 'personprofile';
+export type View = 'home' | 'list' | 'create' | 'edit' | 'details' | 'archive' | 'departments' | 'people' | 'capabilities' | 'signals' | 'workspace' | 'analytics' | 'executive' | 'graph' | 'agents' | 'evidence' | 'copilot' | 'decisionintel' | 'tasks' | 'deliberation' | 'settings' | 'search' | 'policies' | 'mentalmodels' | 'executions' | 'aiworkspace' | 'aiassistant' | 'knowledgelibrary' | 'memory' | 'esolibrary' | 'commandcenter' | 'kasbaexplorer' | 'ingestion' | 'coverage' | 'ai' | 'signalchain' | 'cases' | 'globalsearch' | 'rbac' | 'workflow' | 'notifications' | 'scheduler' | 'documents' | 'integrations' | 'audit' | 'eventbus' | 'personprofile' | 'graphreason' | 'findings';
 
 export type Organization = OrganizationRow;
 
@@ -936,6 +938,20 @@ function AuthenticatedApp() {
                 label="Evidence"
                 loader={EVIDENCE_WORKSPACE}
                 props={{ tenantId: selected.tenantId, onNavigate: (v: View) => navigate(v, selected), onExploreModuleInGraph: () => exploreModuleInGraph('evidence') }}
+              />
+            )}
+            {view === 'graphreason' && selected && (
+              <LazyView
+                label="Graph Reasoning"
+                loader={GRAPH_REASONING_WORKSPACE}
+                props={{ tenantId: selected.tenantId }}
+              />
+            )}
+            {view === 'findings' && selected && (
+              <LazyView
+                label="Findings"
+                loader={FINDINGS_WORKSPACE}
+                props={{ tenantId: selected.tenantId }}
               />
             )}
             {(view === 'aiassistant' || view === 'search' || view === 'copilot' || view === 'aiworkspace') && selected && (
