@@ -25,7 +25,7 @@ const TENANT_ADMIN: View[] = [
   // routes all carry permission:settings.manage. Kept out of the other role
   // lists to match that, rather than widened here where the API would 403.
   'ingestion', 'coverage',
-  'signals', 'evidence', 'cases', 'deliberation', 'memory', 'workspace', 'executions',
+  'signals', 'evidence', 'graphreason', 'findings', 'cases', 'deliberation', 'memory', 'workspace', 'executions',
   'executive', 'analytics', 'decisionintel', 'mentalmodels', 'graph',
   'kasbaexplorer', 'aiassistant', 'globalsearch', 'knowledgelibrary', 'esolibrary', 'tasks',
   'policies', 'settings',
@@ -39,7 +39,7 @@ const TENANT_ADMIN: View[] = [
 
 const MANAGER: View[] = [
   'home', 'commandcenter', 'departments', 'people', 'capabilities',
-  'signals', 'evidence', 'cases', 'deliberation', 'workspace', 'executions',
+  'signals', 'evidence', 'graphreason', 'findings', 'cases', 'deliberation', 'workspace', 'executions',
   'executive', 'analytics', 'decisionintel', 'tasks', 'settings',
   // Managers hold decision.approve, so the approval queue is theirs to work.
   'workflow', 'notifications',
@@ -47,7 +47,7 @@ const MANAGER: View[] = [
 
 const ANALYST: View[] = [
   'home', 'commandcenter', 'departments', 'people', 'capabilities',
-  'signals', 'evidence', 'deliberation', 'memory', 'workspace', 'analytics',
+  'signals', 'evidence', 'graphreason', 'findings', 'deliberation', 'memory', 'workspace', 'analytics',
   'decisionintel', 'mentalmodels', 'graph', 'aiassistant', 'knowledgelibrary',
   'settings', 'notifications',
 ];
