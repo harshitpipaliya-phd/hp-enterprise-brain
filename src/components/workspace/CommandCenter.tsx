@@ -56,7 +56,7 @@ import { LoadingState, ErrorState } from '../shared/States';
 import type { Organization, View } from '../../App';
 import type { OrganizationField } from '../../api/organization';
 import { ExploreInGraphButton } from '../graph/ExploreInGraphButton';
-import { visibleViewsForRole } from '../../shell/roleAccess';
+import { useNavigationData } from '../../shell/navigationData';
 import { HeaderActions, PageHeader } from '../../ui';
 import './CommandCenter.css';
 import { getAuthRole } from '../../utils/tenant';
@@ -250,7 +250,7 @@ const LOOP_STAGE_VIEWS: Record<string, View> = {
   learnings: 'mentalmodels',
 };
 
-export default function CommandCenter({ tenantId, organizationName, organization, onNavigate, onUpdated, onArchive, onExploreInGraph, onOpenDepartment, userRole }: CommandCenterProps) {
+export default function CommandCenter({ tenantId, organizationName, organization, onNavigate, onUpdated, onArchive, onExploreInGraph, onOpenDepartment }: CommandCenterProps) {
   const [homeMetrics, setHomeMetrics] = useState<HomeMetrics | null>(null);
   const [capabilityCount, setCapabilityCount] = useState<number | null>(null);
   const [dataSources, setDataSources] = useState<any[]>([]);
@@ -270,6 +270,7 @@ export default function CommandCenter({ tenantId, organizationName, organization
   const [structure, setStructure] = useState<any>(null);
 
   const [recordPanel, setRecordPanel] = useState<RecordPanel>('structure');
+  const { allViews } = useNavigationData();
   const [logoBroken, setLogoBroken] = useState(false);
   const [recordData, setRecordData] = useState<any>(null);
   const [recordLoading, setRecordLoading] = useState(false);
@@ -570,7 +571,7 @@ export default function CommandCenter({ tenantId, organizationName, organization
               className="u-btn u-btn-secondary"
             />
             {/* Only for roles that may open it; the server refuses the rest. */}
-            {visibleViewsForRole(userRole ?? null).has('coverage') && (
+            {allViews.includes('coverage') && (
               <button type="button" className="u-btn u-btn-secondary" onClick={() => onNavigate('coverage')}>
                 <ShieldCheck size={15} aria-hidden="true" /> Data Coverage
               </button>

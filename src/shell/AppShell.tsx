@@ -98,7 +98,6 @@ export function AppShell({
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
-        userRole={userRole}
         hasSelectedOrg={hasSelectedOrg}
         onNavigate={onNavigate}
       />

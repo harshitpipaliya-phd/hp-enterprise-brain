@@ -1,9 +1,7 @@
 import React from 'react';
 import { Bell, ChevronRight, Menu, Search, Sparkles, UserRound } from 'lucide-react';
 import type { View } from '../App';
-import { NAV_VIEWS, VIEW_META, breadcrumbsFor } from './viewMeta';
-import type { SectionId } from './viewMeta';
-import { PLATFORM_SERVICES, visibleViewsForRole } from './roleAccess';
+import { canOpenAiConsole, useNavigationData } from './navigationData';
 import { Avatar, IconButton } from '../ui';
 import { AI_CAPABILITIES, capabilityRoute } from '../components/ai-intelligence/core';
 
@@ -39,16 +37,16 @@ export function TopHeader({
   view, orgName, userName, userRole, showMenuButton, menuButtonRef,
   onOpenDrawer, onNavigate, onLogout, onOpenCommandPalette, onOpenAiConsole, notificationSlot,
 }: TopHeaderProps) {
+  const { tree, navViews, platformServices, breadcrumbsFor } = useNavigationData();
   const crumbs = breadcrumbsFor(view, orgName);
-  const visible = visibleViewsForRole(userRole);
-  const canOpenAssistant = visible.has('aiassistant');
+  const canOpenAssistant = navViews.includes('aiassistant');
 
   /* Every step of the path goes somewhere: a section opens its first screen this
      role may see, and the current screen's own name reopens it from the start. */
   const target = (crumb: { label: string; view?: View }, last: boolean): View | undefined =>
     crumb.view ?? (last
       ? view
-      : NAV_VIEWS.find((v) => VIEW_META[v].section === (crumb.label as SectionId) && visible.has(v)));
+      : tree.find((s) => s.label === crumb.label)?.children?.[0]?.route as View | undefined);
 
   return (
     <header className="s-header">
@@ -126,10 +124,10 @@ export function TopHeader({
           userRole={userRole}
           onLogout={onLogout}
           onOpenSettings={() => onNavigate('settings')}
-          canOpenSettings={visible.has('settings')}
-          platformServices={PLATFORM_SERVICES.filter((v) => visible.has(v))}
+          canOpenSettings={navViews.includes('settings')}
+          platformServices={platformServices}
           onNavigate={onNavigate}
-          onOpenAiConsole={visible.has('ai') ? onOpenAiConsole : undefined}
+          onOpenAiConsole={canOpenAiConsole(userRole) ? onOpenAiConsole : undefined}
         />
       </div>
     </header>
@@ -152,6 +150,7 @@ function UserMenu({
   onOpenAiConsole?: (route: string) => void;
 
 }) {
+  const { viewMeta } = useNavigationData();
   const [open, setOpen] = React.useState(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -211,7 +210,7 @@ function UserMenu({
               <span id="s-usermenu-platform" className="s-usermenu-group-label">Platform Services</span>
               <div className="s-usermenu-grid">
                 {platformServices.map((v) => {
-                  const { label, icon: Icon } = VIEW_META[v];
+                  const { label, icon: Icon } = viewMeta[v];
                   return (
                     <button key={v} type="button" role="menuitem" className="s-usermenu-item s-usermenu-tile" onClick={() => { close(); onNavigate(v); }}>
                       <Icon size={15} aria-hidden="true" />

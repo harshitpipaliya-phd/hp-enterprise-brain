@@ -1,9 +1,7 @@
 import React from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, LogOut, PanelLeftClose } from 'lucide-react';
 import type { View } from '../App';
-import { COLLAPSIBLE_SECTIONS, SECTIONS, VIEW_META } from './viewMeta';
-import type { SectionId } from './viewMeta';
-import { navViewsForRole } from './roleAccess';
+import { resolveIcon, useNavigationData } from './navigationData';
 import { Avatar } from '../ui';
 
 export interface SidebarProps {
@@ -38,32 +36,33 @@ export function Sidebar({
   collapsed, onToggleCollapsed, onNavigate, onLogout,
   asDrawer, onRequestClose,
 }: SidebarProps) {
-  const views = navViewsForRole(userRole);
+  // Already scoped to this session's role by the API — there is no second,
+  // client-side role filter here.
+  const { tree } = useNavigationData();
   // Labels are hidden only on the desktop icon rail. A drawer is an overlay
   // with room for text, so collapsing it would be a pure loss.
   const iconsOnly = collapsed && !asDrawer;
 
+  const sectionIdForView = React.useCallback((view: View): string | null => {
+    for (const section of tree) {
+      if ((section.children ?? []).some((item) => item.route === view)) return section.id;
+    }
+    return null;
+  }, [tree]);
+
   // Which collapsible section is currently open. Seeded from the active view so
   // a restored session lands with its section already open, and kept in step
   // with navigation by the layout effect below.
-  const [expandedSection, setExpandedSection] = React.useState<SectionId | null>(() => {
-    const section = VIEW_META[currentView]?.section;
-    return section && COLLAPSIBLE_SECTIONS.includes(section) ? section : null;
-  });
+  const [expandedSection, setExpandedSection] = React.useState<string | null>(() => sectionIdForView(currentView));
 
   // Auto-expand the parent of the active view. Runs before paint (layout
   // effect) so the open/closed state matches the content with no flash.
   React.useLayoutEffect(() => {
-    const section = VIEW_META[currentView]?.section;
-    if (section && COLLAPSIBLE_SECTIONS.includes(section)) {
-      setExpandedSection(section);
-    } else {
-      setExpandedSection(null);
-    }
-  }, [currentView]);
+    setExpandedSection(sectionIdForView(currentView));
+  }, [currentView, sectionIdForView]);
 
-  const toggleSection = (section: SectionId) => {
-    setExpandedSection((prev) => (prev === section ? null : section));
+  const toggleSection = (sectionId: string) => {
+    setExpandedSection((prev) => (prev === sectionId ? null : sectionId));
   };
 
   const handleNavigate = (view: View, disabled: boolean) => {
@@ -109,46 +108,46 @@ export function Sidebar({
       {/* Only this region scrolls, so the brand and the profile stay put on a
           tall menu rather than scrolling away from the user. */}
       <div className="s-scroll">
-        {SECTIONS.map((section) => {
-          const items = views.filter((v) => VIEW_META[v].section === section);
+        {tree.map((section) => {
+          const items = section.children ?? [];
           if (items.length === 0) return null;
 
           // Collapsible sections become a single header that toggles its
           // children. Always-visible sections (Overview, Foundation, Account)
           // keep a static heading, and the icon rail keeps its rule.
-          const isCollapsible = !iconsOnly && COLLAPSIBLE_SECTIONS.includes(section);
-          const isExpanded = isCollapsible && expandedSection === section;
+          const isCollapsible = !iconsOnly && !!section.is_collapsible;
+          const isExpanded = isCollapsible && expandedSection === section.id;
 
           return (
-            <div className={`s-section${isCollapsible ? ` s-section-group${isExpanded ? ' s-section-expanded' : ''}` : ''}`} key={section}>
+            <div className={`s-section${isCollapsible ? ` s-section-group${isExpanded ? ' s-section-expanded' : ''}` : ''}`} key={section.id}>
               {isCollapsible ? (
                 <button
                   type="button"
                   className="s-section-group-header"
-                  onClick={() => toggleSection(section)}
+                  onClick={() => toggleSection(section.id)}
                   aria-expanded={isExpanded}
                 >
-                  <span>{section}</span>
+                  <span>{section.label}</span>
                   <span className="s-section-chevron" aria-hidden="true">
                     <ChevronDown size={14} />
                   </span>
                 </button>
-              ) : iconsOnly || section === 'Account' ? (
+              ) : iconsOnly || section.label === 'Account' ? (
                 <span className="s-section-rule" aria-hidden="true" />
               ) : (
-                <h2 className="s-section-title">{section}</h2>
+                <h2 className="s-section-title">{section.label}</h2>
               )}
 
               {(!isCollapsible || isExpanded) && (
                 <ul className="s-list">
-                  {items.map((view) => {
-                    const meta = VIEW_META[view];
-                    const Icon = meta.icon;
-                    const disabled = meta.requiresOrg && !hasSelectedOrg;
+                  {items.map((item) => {
+                    const view = item.route as View;
+                    const Icon = resolveIcon(item.icon);
+                    const disabled = (item.requires_org ?? true) && !hasSelectedOrg;
                     const active = currentView === view;
 
                     return (
-                      <li key={view}>
+                      <li key={item.id}>
                         <button
                           type="button"
                           className={`s-item${active ? ' s-item-active' : ''}`}
@@ -160,18 +159,18 @@ export function Sidebar({
                           aria-current={active ? 'page' : undefined}
                           title={
                             disabled ? 'Select an organization first'
-                              : iconsOnly ? meta.label
+                              : iconsOnly ? item.label
                                 : undefined
                           }
                         >
                           <span className="s-item-icon"><Icon size={18} aria-hidden="true" /></span>
-                          {!iconsOnly && <span className="s-item-label">{meta.label}</span>}
+                          {!iconsOnly && <span className="s-item-label">{item.label}</span>}
                           {/* On the icon rail the label is still in the accessible
                               tree — a title attribute alone is not reliably
                               announced, and an icon-only button would otherwise be
                               nameless. */}
-                          {iconsOnly && <span className="u-sr-only">{meta.label}</span>}
-                          {iconsOnly && <span className="s-tip" aria-hidden="true">{meta.label}</span>}
+                          {iconsOnly && <span className="u-sr-only">{item.label}</span>}
+                          {iconsOnly && <span className="s-tip" aria-hidden="true">{item.label}</span>}
                         </button>
                       </li>
                     );

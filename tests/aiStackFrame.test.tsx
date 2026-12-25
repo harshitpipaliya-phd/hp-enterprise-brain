@@ -5,7 +5,9 @@ import { ModuleAiStackFrame } from '../src/components/ai-stack/ModuleAiStackFram
 import { AI_STACK_VIEWS } from '../src/components/ai-stack/moduleViews';
 import { AI_STACK_MODULES } from '../src/components/ai-stack/modules';
 import { AGENT_MODULES, findTool, toolsForModule, type AgentTool } from '../src/components/ai-stack/agentRegistry';
-import { VIEW_META } from '../src/shell/viewMeta';
+import { buildNavigationData } from './fixtures/navigationFixture';
+
+const { viewMeta: VIEW_META } = buildNavigationData('admin');
 
 // The panel is the lazily loaded AI Stack itself; these tests are about the frame
 // around a module screen, so the panel is replaced by a marker naming its module.
