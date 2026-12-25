@@ -1,8 +1,7 @@
 import React from 'react';
 import { CornerDownLeft, Search } from 'lucide-react';
 import type { View } from '../App';
-import { VIEW_META } from './viewMeta';
-import { navViewsForRole } from './roleAccess';
+import { useNavigationData } from './navigationData';
 
 /**
  * Keyboard jump-to-screen.
@@ -17,14 +16,14 @@ import { navViewsForRole } from './roleAccess';
  * menu hides can never be reached by typing its name here.
  */
 export function CommandPalette({
-  open, onClose, userRole, hasSelectedOrg, onNavigate,
+  open, onClose, hasSelectedOrg, onNavigate,
 }: {
   open: boolean;
   onClose: () => void;
-  userRole: string | null;
   hasSelectedOrg: boolean;
   onNavigate: (view: View) => void;
 }) {
+  const { navViews, viewMeta } = useNavigationData();
   const [query, setQuery] = React.useState('');
   const [index, setIndex] = React.useState(0);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -34,14 +33,14 @@ export function CommandPalette({
   const results = React.useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    return navViewsForRole(userRole)
-      .filter((v) => !(VIEW_META[v].requiresOrg && !hasSelectedOrg))
+    return navViews
+      .filter((v) => !(viewMeta[v].requiresOrg && !hasSelectedOrg))
       .filter((v) => {
         if (!q) return true;
-        const m = VIEW_META[v];
+        const m = viewMeta[v];
         return m.label.toLowerCase().includes(q) || m.section.toLowerCase().includes(q);
       });
-  }, [query, userRole, hasSelectedOrg]);
+  }, [query, navViews, viewMeta, hasSelectedOrg]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -107,7 +106,7 @@ export function CommandPalette({
           {results.length === 0 && <li className="s-palette-empty">No screens match “{query}”.</li>}
 
           {results.map((view, i) => {
-            const meta = VIEW_META[view];
+            const meta = viewMeta[view];
             const Icon = meta.icon;
             return (
               <li

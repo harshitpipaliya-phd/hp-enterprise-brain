@@ -138,4 +138,16 @@ export const MODULE_GRAPH_SCOPE: Readonly<Record<string, { initialInclude?: stri
    * raisedByEventId/eventRetryCount properties are most visible today.
    */
   eventbus: { initialInclude: ['signals'] },
+  /**
+   * Findings — Hypothesis (and the root-cause findings derived alongside
+   * it) hangs off an already-synced Case via `has_hypothesis`
+   * (GraphProjection::expandHypothesis()/expandCase()), so 'cases' is the
+   * honest starting branch: expanding a Case reaches its real findings.
+   */
+  findings: { initialInclude: ['cases'] },
+  /**
+   * Person Profile (cross-product) — about one Person, the same family the
+   * generic People screen already scopes to.
+   */
+  personprofile: { initialNodeFamilies: ['people'] },
 };

@@ -52,8 +52,7 @@ import Signup from './components/auth/Signup';
 import type { AuthSession } from './components/auth/session';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { AppShell } from './shell/AppShell';
-import { PLATFORM_SERVICES } from './shell/roleAccess';
-import { VIEW_META } from './shell/viewMeta';
+import { NavigationDataContext, useNavigationFetch } from './shell/navigationData';
 import { ModuleAiStackFrame } from './components/ai-stack/ModuleAiStackFrame';
 import { NotificationBell } from './components/NotificationBell';
 import { ToastProvider, useToast } from './components/Toast';
@@ -259,6 +258,10 @@ function AuthenticatedApp() {
   const [error, setError] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string | null>(restored?.role ?? null);
   const [userName, setUserName] = useState<string | null>(restored?.userName ?? null);
+  // The menu/submenu tree for this tenant and role — fetched once here and
+  // shared via context, rather than refetched by each of Sidebar, TopHeader,
+  // the command palette and Platform Services.
+  const navigationData = useNavigationFetch(getAuthTenantId() || null, userRole);
   const { showToast } = useToast();
   const navigationFinishTimer = useRef<number | null>(null);
   const skipNextOrganizationRefresh = useRef(false);
@@ -708,6 +711,7 @@ function AuthenticatedApp() {
   };
 
   return (
+    <NavigationDataContext.Provider value={navigationData}>
     <AppShell
       view={view}
       orgName={selected?.name}
@@ -931,7 +935,7 @@ function AuthenticatedApp() {
               />
             )}
             {view === 'personprofile' && selected && (
-              <LazyView label="Person Profile" loader={PERSON_PROFILE} props={{ tenantId: selected.tenantId }} />
+              <LazyView label="Person Profile" loader={PERSON_PROFILE} props={{ tenantId: selected.tenantId, onExploreModuleInGraph: () => exploreModuleInGraph('personprofile') }} />
             )}
             {view === 'agents' && selected && (
               <LazyView label="Agent Monitor" loader={AGENT_MONITOR} props={{ tenantId: selected.tenantId }} />
@@ -954,7 +958,7 @@ function AuthenticatedApp() {
               <LazyView
                 label="Findings"
                 loader={FINDINGS_WORKSPACE}
-                props={{ tenantId: selected.tenantId }}
+                props={{ tenantId: selected.tenantId, onExploreModuleInGraph: () => exploreModuleInGraph('findings') }}
               />
             )}
             {view === 'enrichmentreview' && selected && (
@@ -1049,9 +1053,9 @@ function AuthenticatedApp() {
               <LazyView label="ESO Library" loader={ESO_LIBRARY_SCREEN} props={{ tenantId: selected.tenantId, focusEsoId: esoFocus }} />
             )}
             {/* All eight Platform Services share one screen; `service` picks the panel. */}
-            {PLATFORM_SERVICES.includes(view) && selected && (
+            {navigationData.platformServices.includes(view) && selected && (
               <LazyView
-                label={VIEW_META[view].label}
+                label={navigationData.viewMeta[view].label}
                 loader={PLATFORM_SERVICES_SCREEN}
                 props={{ service: view, tenantId: selected.tenantId, organizationName: selected.name, userRole, onNavigate: (v: View) => navigate(v, selected), onExploreModuleInGraph: () => exploreModuleInGraph(view) }}
               />
@@ -1084,5 +1088,6 @@ function AuthenticatedApp() {
         </ModuleAiStackFrame>
       </ErrorBoundary>
     </AppShell>
+    </NavigationDataContext.Provider>
   );
 }
