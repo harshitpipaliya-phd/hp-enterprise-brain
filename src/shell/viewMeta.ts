@@ -2,8 +2,8 @@ import type { View } from '../App';
 import {
   Activity, Bell, Boxes, Brain, Building2, CalendarClock, ChartNoAxesColumn,
   CircleGauge, ClipboardCheck, Database, FileSearch, FileText, FolderSearch, FolderTree,
-  Gauge, KeyRound, Layers, Library, Lightbulb, ListChecks, Network, Notebook, Plug, Radio,
-  Route, Scale, Search, Settings, ShieldCheck, Sparkles, Target, TrendingUp, Upload,
+  Gauge, HeartPulse, KeyRound, Layers, Library, Lightbulb, ListChecks, Network, Notebook, Plug, Radio,
+  Route, Scale, Search, Settings, Share2, ShieldAlert, ShieldCheck, Sparkles, Target, TrendingUp, Upload,
   Users, Waypoints, Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -105,6 +105,20 @@ export const VIEW_META: Record<View, ViewMeta> = {
 
   graph:            { label: 'Graph Explorer', section: 'Knowledge', icon: Network, requiresOrg: true, description: 'Entities and the relationships between them.' },
   kasbaexplorer:    { label: 'KASBA Explorer', section: 'Knowledge', icon: Layers, requiresOrg: true, description: 'Knowledge, ability, skill, behaviour and attitude.' },
+  // Enrichment Review / Relationship Discovery / Health Monitoring —
+  // hpbrain_backend's Graph Quarantine, Analytics and Health engines
+  // (Engines 4/5/6 of the shared Knowledge Graph program), each confirmed
+  // real and exercised live against the backend before this screen was
+  // built — see the api/graphQuarantine.ts, api/relationshipDiscovery.ts
+  // and api/graphHealth.ts docblocks for exactly which endpoints and what
+  // was found, including one confirmed backend persistence gap in Health
+  // Monitoring's governance lifecycle. Grouped under Knowledge, next to
+  // Graph Explorer and KASBA Explorer, since all three are about the shape
+  // and quality of the graph itself rather than the Signal → Decision loop
+  // Intelligence Loop covers.
+  enrichmentreview:     { label: 'Enrichment Review', section: 'Knowledge', icon: ShieldAlert, requiresOrg: true, description: 'Entity matches the Enrichment Engine could not resolve on its own, waiting for a steward\'s decision.' },
+  relationshipdiscovery: { label: 'Relationship Discovery', section: 'Knowledge', icon: Share2, requiresOrg: true, description: 'Indirect and missing relationships found live in the graph, and the queue of candidate relationships awaiting review.' },
+  graphhealth:          { label: 'Health Monitoring', section: 'Knowledge', icon: HeartPulse, requiresOrg: true, description: 'A quality score for this tenant\'s graph, the issues behind it, and the suggested fixes waiting on a decision.' },
   knowledgelibrary: { label: 'Knowledge Library', section: 'Knowledge', icon: Library, requiresOrg: true, description: 'Reusable knowledge assets.' },
   memory:           { label: 'Memory', section: 'Knowledge', icon: Database, requiresOrg: true, description: 'What the Brain retains between sessions.' },
   aiassistant:      { label: 'AI Assistant', section: 'Knowledge', icon: Sparkles, requiresOrg: true, description: 'Context-scoped search, conversation and AI operation history.' },

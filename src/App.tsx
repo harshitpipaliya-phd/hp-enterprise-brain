@@ -40,6 +40,9 @@ const GLOBAL_SEARCH = () => import('./components/workspace/GlobalSearch');
 const AI_INTELLIGENCE = () => import('./components/ai-intelligence/AiIntelligenceApp');
 const GRAPH_REASONING_WORKSPACE = () => import('./components/workspace/GraphReasoningWorkspace');
 const FINDINGS_WORKSPACE = () => import('./components/workspace/FindingsWorkspace');
+const ENRICHMENT_REVIEW_WORKSPACE = () => import('./components/workspace/EnrichmentReviewWorkspace');
+const RELATIONSHIP_DISCOVERY_WORKSPACE = () => import('./components/workspace/RelationshipDiscoveryWorkspace');
+const GRAPH_HEALTH_WORKSPACE = () => import('./components/workspace/GraphHealthWorkspace');
 // OrganizationIntelligenceHome previously rendered the 'home' view. Home is now
 // Command Center, so the component is no longer mounted anywhere. The file is
 // left in place rather than deleted — it is a complete screen, and nothing here
@@ -66,7 +69,7 @@ import { GlobalLoader } from './ui/GlobalLoader';
 import { API_BASE } from './api/client';
 import { globalLoading } from './ui/globalLoading';
 
-export type View = 'home' | 'list' | 'create' | 'edit' | 'details' | 'archive' | 'departments' | 'people' | 'capabilities' | 'signals' | 'workspace' | 'analytics' | 'executive' | 'graph' | 'agents' | 'evidence' | 'copilot' | 'decisionintel' | 'tasks' | 'deliberation' | 'settings' | 'search' | 'policies' | 'mentalmodels' | 'executions' | 'aiworkspace' | 'aiassistant' | 'knowledgelibrary' | 'memory' | 'esolibrary' | 'commandcenter' | 'kasbaexplorer' | 'ingestion' | 'coverage' | 'ai' | 'signalchain' | 'cases' | 'globalsearch' | 'rbac' | 'workflow' | 'notifications' | 'scheduler' | 'documents' | 'integrations' | 'audit' | 'eventbus' | 'personprofile' | 'graphreason' | 'findings';
+export type View = 'home' | 'list' | 'create' | 'edit' | 'details' | 'archive' | 'departments' | 'people' | 'capabilities' | 'signals' | 'workspace' | 'analytics' | 'executive' | 'graph' | 'agents' | 'evidence' | 'copilot' | 'decisionintel' | 'tasks' | 'deliberation' | 'settings' | 'search' | 'policies' | 'mentalmodels' | 'executions' | 'aiworkspace' | 'aiassistant' | 'knowledgelibrary' | 'memory' | 'esolibrary' | 'commandcenter' | 'kasbaexplorer' | 'ingestion' | 'coverage' | 'ai' | 'signalchain' | 'cases' | 'globalsearch' | 'rbac' | 'workflow' | 'notifications' | 'scheduler' | 'documents' | 'integrations' | 'audit' | 'eventbus' | 'personprofile' | 'graphreason' | 'findings' | 'enrichmentreview' | 'relationshipdiscovery' | 'graphhealth';
 
 export type Organization = OrganizationRow;
 
@@ -951,6 +954,27 @@ function AuthenticatedApp() {
               <LazyView
                 label="Findings"
                 loader={FINDINGS_WORKSPACE}
+                props={{ tenantId: selected.tenantId }}
+              />
+            )}
+            {view === 'enrichmentreview' && selected && (
+              <LazyView
+                label="Enrichment Review"
+                loader={ENRICHMENT_REVIEW_WORKSPACE}
+                props={{ tenantId: selected.tenantId }}
+              />
+            )}
+            {view === 'relationshipdiscovery' && selected && (
+              <LazyView
+                label="Relationship Discovery"
+                loader={RELATIONSHIP_DISCOVERY_WORKSPACE}
+                props={{ tenantId: selected.tenantId }}
+              />
+            )}
+            {view === 'graphhealth' && selected && (
+              <LazyView
+                label="Health Monitoring"
+                loader={GRAPH_HEALTH_WORKSPACE}
                 props={{ tenantId: selected.tenantId }}
               />
             )}

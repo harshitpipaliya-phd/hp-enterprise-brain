@@ -27,7 +27,8 @@ const TENANT_ADMIN: View[] = [
   'ingestion', 'coverage',
   'signals', 'evidence', 'graphreason', 'findings', 'cases', 'deliberation', 'memory', 'workspace', 'executions',
   'executive', 'analytics', 'decisionintel', 'mentalmodels', 'graph',
-  'kasbaexplorer', 'aiassistant', 'globalsearch', 'knowledgelibrary', 'esolibrary', 'tasks',
+  'kasbaexplorer', 'enrichmentreview', 'relationshipdiscovery', 'graphhealth',
+  'aiassistant', 'globalsearch', 'knowledgelibrary', 'esolibrary', 'tasks',
   'policies', 'settings',
   // Platform Services. RBAC, Scheduler, Document and Integration read routes
   // carrying settings.manage; Audit and Event Bus expose tenant-wide history.
@@ -41,8 +42,11 @@ const MANAGER: View[] = [
   'home', 'commandcenter', 'departments', 'people', 'capabilities',
   'signals', 'evidence', 'graphreason', 'findings', 'cases', 'deliberation', 'workspace', 'executions',
   'executive', 'analytics', 'decisionintel', 'tasks', 'settings',
-  // Managers hold decision.approve, so the approval queue is theirs to work.
+  // Managers hold decision.approve, so the approval queue is theirs to work —
+  // including Health Monitoring's propose/approve/apply/rollback lifecycle,
+  // which is gated on that same permission (see GraphHealthController).
   'workflow', 'notifications',
+  'enrichmentreview', 'relationshipdiscovery', 'graphhealth',
 ];
 
 const ANALYST: View[] = [
@@ -50,6 +54,13 @@ const ANALYST: View[] = [
   'signals', 'evidence', 'graphreason', 'findings', 'deliberation', 'memory', 'workspace', 'analytics',
   'decisionintel', 'mentalmodels', 'graph', 'aiassistant', 'knowledgelibrary',
   'settings', 'notifications',
+  // Analysts hold permission:update, so Enrichment Review's and Relationship
+  // Discovery's approve/reject/rollback actions are theirs to use. Health
+  // Monitoring's governance actions need decision.approve, which analysts do
+  // not hold — the dashboard and "propose a fix" (permission:read's floor)
+  // still work for them; approve/apply/rollback 403 server-side, same as any
+  // other screen's role-gated sub-action.
+  'enrichmentreview', 'relationshipdiscovery', 'graphhealth',
 ];
 
 const VIEWER: View[] = [
