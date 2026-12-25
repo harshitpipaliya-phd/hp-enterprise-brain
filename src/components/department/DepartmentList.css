@@ -899,3 +899,12 @@
   font-size: 13px;
   line-height: 1.6;
 }
+
+/* Money must never break mid-number. One row per figure, label left and value
+   right, holds "₹4,80,00,000" at every card width. */
+.dept-intel__unit-card .dept-intel__unit-stats { grid-template-columns: minmax(0, 1fr); gap: var(--space-1-5); }
+.dept-intel__unit-card .dept-intel__unit-stats div { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.dept-intel__unit-card .dept-intel__unit-stats strong { white-space: nowrap; font-size: 16px; }
+
+/* The shell already paints the page wash; a second one inside it read as a box. */
+.s-content-inner .dept-intel { background: none; }

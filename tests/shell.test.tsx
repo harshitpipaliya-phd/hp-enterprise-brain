@@ -472,8 +472,8 @@ describe('breadcrumbs', () => {
   it('gives a destination only to crumbs that navigate', () => {
     const trail = breadcrumbsFor('people', 'Scholar Clone');
     expect(trail[0].view).toBe('home');
-    // Organization name and section heading are context, not links.
-    expect(trail[1].view).toBeUndefined();
+    // The organization name opens its page; the section heading goes nowhere.
+    expect(trail[1].view).toBe('home');
     expect(trail[2].view).toBeUndefined();
     expect(trail[trail.length - 1].view).toBeUndefined();
   });

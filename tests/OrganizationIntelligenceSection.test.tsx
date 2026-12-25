@@ -196,9 +196,9 @@ describe('Organization Intelligence band', () => {
     const opportunities = await screen.findByLabelText('Opportunities');
     const ranked = [...(tenant7.recommendations.recommendations as any[])].sort((a, b) => a.rank - b.rank);
 
-    // The four highest-ranked are the action list; none of them may appear again
+    // The three highest-ranked are the action list; none of them may appear again
     // in the opportunities column.
-    for (const action of ranked.slice(0, 4)) {
+    for (const action of ranked.slice(0, 3)) {
       expect(within(opportunities).queryByText(action.recommendation)).toBeNull();
     }
   });

@@ -83,7 +83,7 @@ export default function PersonProfile({ tenantId }: { tenantId: string }) {
         </h1>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20, alignItems: 'flex-end' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20, alignItems: 'flex-end' }}>
         <div>
           <label style={{ fontSize: 12, color: theme.textMuted, display: 'block', marginBottom: 4 }}>G2G user ID</label>
           <input

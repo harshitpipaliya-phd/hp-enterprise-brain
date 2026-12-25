@@ -38,7 +38,7 @@ export default function ConsolePage() {
 
   return (
     <div className="aii-page">
-      <header>
+      <header className="aii-head" style={{ display: 'block' }}>
         <h1 className="aii-title">AI &amp; Intelligence</h1>
         <p className="aii-lead">
           The AI capabilities this platform provides once and every module calls. HP Brain serves them from its

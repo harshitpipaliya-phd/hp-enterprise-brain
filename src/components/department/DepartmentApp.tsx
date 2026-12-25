@@ -175,7 +175,7 @@ export default function DepartmentApp({
   };
 
   return (
-    <div style={{ fontFamily: 'var(--sans)', maxWidth: 1320, margin: '0 auto', padding: view === 'list' ? 0 : 24 }}>
+    <div style={{ fontFamily: 'var(--sans)' }}>
       {/*
         ONE HEADER PER SCREEN.
 

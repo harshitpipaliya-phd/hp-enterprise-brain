@@ -1,7 +1,8 @@
 import React from 'react';
 import { Bell, ChevronRight, Menu, Search, Sparkles, UserRound } from 'lucide-react';
 import type { View } from '../App';
-import { VIEW_META, breadcrumbsFor } from './viewMeta';
+import { NAV_VIEWS, VIEW_META, breadcrumbsFor } from './viewMeta';
+import type { SectionId } from './viewMeta';
 import { PLATFORM_SERVICES, visibleViewsForRole } from './roleAccess';
 import { Avatar, IconButton } from '../ui';
 import { AI_CAPABILITIES, capabilityRoute } from '../components/ai-intelligence/core';
@@ -42,6 +43,13 @@ export function TopHeader({
   const visible = visibleViewsForRole(userRole);
   const canOpenAssistant = visible.has('aiassistant');
 
+  /* Every step of the path goes somewhere: a section opens its first screen this
+     role may see, and the current screen's own name reopens it from the start. */
+  const target = (crumb: { label: string; view?: View }, last: boolean): View | undefined =>
+    crumb.view ?? (last
+      ? view
+      : NAV_VIEWS.find((v) => VIEW_META[v].section === (crumb.label as SectionId) && visible.has(v)));
+
   return (
     <header className="s-header">
       <div className="s-header-left">
@@ -62,19 +70,20 @@ export function TopHeader({
           <ol>
             {crumbs.map((c, i) => {
               const last = i === crumbs.length - 1;
+              const to = target(c, last);
               return (
                 <li key={`${c.label}-${i}`}>
                   {i > 0 && <ChevronRight className="s-crumb-sep" aria-hidden="true" />}
-                  {last ? (
-                    <span className="s-crumb-current" aria-current="page">{c.label}</span>
-                  ) : c.view ? (
-                    <button type="button" className="s-crumb-link" onClick={() => onNavigate(c.view!)}>
+                  {to ? (
+                    <button
+                      type="button"
+                      className={last ? 'u-crumb-reset s-crumb-current' : 's-crumb-link'}
+                      aria-current={last ? 'page' : undefined}
+                      onClick={() => onNavigate(to)}
+                    >
                       {c.label}
                     </button>
                   ) : (
-                    // Section headings and the organization name are context,
-                    // not destinations. Rendering them as buttons would put
-                    // stops in the tab order that do nothing when activated.
                     <span className="s-crumb-static">{c.label}</span>
                   )}
                 </li>
@@ -85,6 +94,8 @@ export function TopHeader({
       </div>
 
       <div className="s-header-right">
+        {/* The open screen puts its own view buttons here. */}
+        <div id="s-header-module" />
         <button type="button" className="s-search-btn" onClick={onOpenCommandPalette}>
           <Search size={16} aria-hidden="true" />
           <span className="s-search-label">Jump to…</span>

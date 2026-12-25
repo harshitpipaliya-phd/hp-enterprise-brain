@@ -88,7 +88,13 @@ export function VerdictHero({
           </span>
         </div>
 
-        <p className="dv-verdict__why">{health.reason}</p>
+        {/* One sentence per line: the server sends a paragraph, and the reader
+            needs to find the weak spot, not parse it. */}
+        <ul className="dv-verdict__why">
+          {health.reason.split(/(?<=\.)\s+/).map((sentence) => (
+            <li key={sentence}>{sentence}</li>
+          ))}
+        </ul>
       </div>
 
       <div className="dv-verdict__side">

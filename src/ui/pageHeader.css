@@ -1195,3 +1195,151 @@
    that also opened with top padding pushed the header away from the page top by
    a different amount on every screen. */
 .s-content-inner > :has(> .u-ph) { padding-block-start: 0; }
+
+/* =============================================================================
+   LIGHT HEADER — the current look. It sits last and replaces the graphite panel:
+   the header is now the top of the page, not a card on it. Most colour comes
+   from re-pointing the header's own variables; the rules below only cover the
+   places above that hard-code a colour for a dark ground.
+   ============================================================================= */
+:root,
+[data-theme='dark'] {
+  --ph-bg: transparent;
+  --ph-border: var(--border-subtle);
+  --ph-shadow: none;
+  --ph-text-on-dark: var(--content-primary);
+  --ph-text-muted-on-dark: var(--content-secondary);
+  --ph-title-ink: var(--content-primary);
+  --ph-desc-ink: var(--content-secondary);
+  --ph-eyebrow-ink: var(--content-tertiary);
+  --ph-meta-bg: var(--surface-card);
+  --ph-meta-border: var(--border-default);
+  --ph-meta-ink: var(--content-secondary);
+  --ph-plate-bg: var(--action-subtle);
+  --ph-plate-border: var(--border-subtle);
+  --ph-plate-ink: var(--accent-intelligence-deep);
+  --ph-plate-shadow: none;
+}
+
+.u-ph {
+  padding: 0 0 var(--eb-space-4);
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+
+.u-ph .u-ph__title,
+.s-content-inner .u-ph .u-ph__title { text-shadow: none; }
+
+.u-ph__top { padding-bottom: 0; border-bottom: 0; }
+
+.u-ph .u-ph__back,
+.u-ph .u-ph__crumbs span,
+.u-ph .u-ph__crumbs button,
+.s-content-inner .u-ph .u-ph__crumbs :where(span, button) { color: var(--content-tertiary); }
+.u-ph .u-ph__back:hover,
+.u-ph .u-ph__crumbs button:hover { color: var(--content-primary); background: var(--surface-hover); }
+.u-ph .u-ph__crumbs [aria-current='page'],
+.s-content-inner .u-ph .u-ph__crumbs [aria-current='page'] { color: var(--content-primary); }
+
+.u-ph__actions .u-btn-primary {
+  border-color: var(--accent-intelligence);
+  background: linear-gradient(180deg, #d9af4c, var(--ph-antique-gold));
+  color: #20180a;
+  box-shadow: none;
+}
+.u-ph__actions :where(.u-btn-secondary, .u-btn-ghost) { box-shadow: none; }
+.u-ph__actions :where(.u-btn-secondary, .u-btn-ghost):hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.u-ph__stamp,
+.u-ph__score { background: var(--surface-card); box-shadow: none; color: var(--content-tertiary); }
+.u-ph__score-value small,
+.u-ph__score-empty { color: var(--content-tertiary); }
+
+.u-ph:not([data-variant='settings']) .dept-ring__track { stroke: var(--border-default); }
+
+/* No tinted panel behind the header on any variant. */
+.s-content-inner .u-ph,
+.u-ph[data-variant] { background: none; box-shadow: none; }
+
+/* =============================================================================
+   PAGE CARD — the current header. Breadcrumb sits above; title, description and
+   actions sit in a tinted card. One geometry; six tints and patterns.
+   Also used by the few screens that draw their own header.
+   ============================================================================= */
+.u-ph, .u-ph[data-variant] { padding: 0; border: 0; border-radius: 0; gap: 10px; }
+
+.u-ph__card,
+.aii-head,
+.school-intel__header {
+  --tone: #d99a1e;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: clamp(18px, 2vw, 28px) clamp(18px, 2.4vw, 32px);
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--border-subtle));
+  border-radius: 18px;
+  background: linear-gradient(100deg,
+    var(--surface-card) 25%,
+    color-mix(in srgb, var(--tone) 16%, var(--surface-card)));
+  box-shadow: 0 14px 30px -26px color-mix(in srgb, var(--tone) 80%, transparent);
+}
+.u-ph__card { display: grid; gap: 14px; }
+
+/* The pattern fades in from the right so it never sits behind the text. */
+.u-ph__card::before,
+.aii-head::before,
+.school-intel__header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: repeating-radial-gradient(circle at 90% 120%,
+    transparent 0 26px, color-mix(in srgb, var(--tone) 24%, transparent) 26px 27px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 40%, #000);
+  mask-image: linear-gradient(90deg, transparent 40%, #000);
+}
+
+.u-ph__card[data-tone='1'] { --tone: #3b82f6; }
+.u-ph__card[data-tone='1']::before {
+  background: radial-gradient(color-mix(in srgb, var(--tone) 40%, transparent) 1.4px, transparent 1.6px) 0 0 / 16px 16px;
+}
+.u-ph__card[data-tone='2'] { --tone: #8b5cf6; }
+.u-ph__card[data-tone='2']::before {
+  background: repeating-linear-gradient(135deg,
+    transparent 0 12px, color-mix(in srgb, var(--tone) 13%, transparent) 12px 22px);
+}
+.u-ph__card[data-tone='3'] { --tone: #0d9488; }
+.u-ph__card[data-tone='3']::before {
+  background:
+    linear-gradient(color-mix(in srgb, var(--tone) 20%, transparent) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, color-mix(in srgb, var(--tone) 20%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+.u-ph__card[data-tone='4'] { --tone: #e0567a; }
+.u-ph__card[data-tone='4']::before {
+  background: repeating-radial-gradient(ellipse 140% 220% at 110% 50%,
+    transparent 0 34px, color-mix(in srgb, var(--tone) 22%, transparent) 34px 35px);
+}
+.u-ph__card[data-tone='5'] { --tone: #3f9d54; }
+.u-ph__card[data-tone='5']::before {
+  background:
+    radial-gradient(circle at 100% 100%, transparent 62%, color-mix(in srgb, var(--tone) 18%, transparent) 63% 70%, transparent 71%) 0 0 / 44px 44px;
+}
+
+.u-ph__card > * { min-width: 0; }
+.u-ph__card .u-ph__bar { align-items: center; }
+.u-ph__card .u-ph__side { padding-top: 0; }
+.u-ph__card .u-ph__icon {
+  background: var(--surface-card);
+  border-color: color-mix(in srgb, var(--tone) 32%, transparent);
+  color: color-mix(in srgb, var(--tone) 75%, var(--content-primary));
+}
+.s-content-inner .u-ph .u-ph__card .u-ph__title { font-size: clamp(23px, 2.2vw, 32px); }
+.u-ph__card .u-ph__below { border-top-color: color-mix(in srgb, var(--tone) 24%, transparent); }
+.u-ph__card :where(.u-btn-secondary, .u-btn-ghost) { background: var(--surface-card); }
+
+.aii-head, .school-intel__header { margin: 0; }

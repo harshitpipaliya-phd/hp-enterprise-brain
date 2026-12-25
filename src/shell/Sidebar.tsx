@@ -133,7 +133,7 @@ export function Sidebar({
                     <ChevronDown size={14} />
                   </span>
                 </button>
-              ) : iconsOnly ? (
+              ) : iconsOnly || section === 'Account' ? (
                 <span className="s-section-rule" aria-hidden="true" />
               ) : (
                 <h2 className="s-section-title">{section}</h2>

@@ -969,3 +969,9 @@
   .cc-attention { padding: var(--space-4); }
   .cc-attention-list { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Phone widths: the record panel's heading and its actions stack instead of
+   holding the panel wider than the screen. */
+.cc-record, .cc-record__head, .cc-record__head > * { min-width: 0; max-width: 100%; }
+.cc-record__head, .cc-record__actions { flex-wrap: wrap; }
+.cc-record { overflow-wrap: anywhere; }

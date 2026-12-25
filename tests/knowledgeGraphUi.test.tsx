@@ -19,7 +19,7 @@ vi.mock('../src/components/ai-stack/ModuleAiStackPanel', () => ({
 const screenContent = <p>Module screen content</p>;
 
 describe('Phase 1 KG/CG — Knowledge Graph toggle', () => {
-  it('offers a third toggle on School Capabilities, beside AI Stack, when a tenant is known', async () => {
+  it('offers a third toggle on Capabilities, beside AI Stack, when a tenant is known', async () => {
     render(
       <ModuleAiStackFrame view="capabilities" userRole="admin" tenantId="tenant-1">
         {screenContent}

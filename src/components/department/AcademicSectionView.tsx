@@ -123,9 +123,8 @@ export default function AcademicSectionView({ organization, hrDepartmentCount, o
         title="Department Performance"
         description={(
           <>
-            {organization.name} records no departments in its HR system. Its {totals.students.toLocaleString()}{' '}
-            students are grouped below into the school&apos;s teaching sections, by the standard each child
-            is recorded in.
+            {totals.students.toLocaleString()} students, grouped into teaching sections by their recorded
+            standard.
           </>
         )}
         back={{ label: 'Organization', onClick: onBack }}

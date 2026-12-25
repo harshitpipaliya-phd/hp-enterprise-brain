@@ -100,7 +100,7 @@ export function PeopleRoster({
                   <span>{person.role ?? 'Role not recorded'}</span>
                 </div>
 
-                <div className="dv-person__c dv-person__c--hide">
+                <div className="dv-person__c dv-person__c--hide dv-person__handled">
                   {person.linked && person.handled !== null ? (
                     <>
                       <b>{person.handled.toLocaleString()}</b> handled
@@ -111,7 +111,7 @@ export function PeopleRoster({
                   )}
                 </div>
 
-                <div className="dv-person__c dv-person__c--hide">
+                <div className="dv-person__c dv-person__c--hide dv-person__open">
                   {person.open === null ? '' : <><b>{person.open.toLocaleString()}</b> open</>}
                 </div>
 

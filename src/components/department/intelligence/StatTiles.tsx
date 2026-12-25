@@ -24,9 +24,14 @@ export function StatTiles({ tiles }: { tiles: Tile[] }) {
             <div className={`dv-tile__v${measured ? '' : ' dv-tile__v--none'}`}>
               {measured ? formatValue(tile.value as number, tile.format) : 'Not measurable'}
             </div>
-            <div className="dv-tile__s" data-tone={measured ? tile.tone : 'neutral'}>
-              {measured ? tile.hint : tile.reason}
-            </div>
+            {measured ? (
+              <div className="dv-tile__s" data-tone={tile.tone}>{tile.hint}</div>
+            ) : (
+              <details className="dv-more">
+                <summary>Why?</summary>
+                <p>{tile.reason}</p>
+              </details>
+            )}
           </div>
         );
       })}

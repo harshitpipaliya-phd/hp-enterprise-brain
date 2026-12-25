@@ -67,8 +67,8 @@ export const VIEW_META: Record<View, ViewMeta> = {
   archive:          { label: 'Archive Organization', section: 'Foundation', icon: Building2, requiresOrg: true, hidden: true, parent: 'list' },
   departments:      { label: 'Departments', section: 'Foundation', icon: FolderTree, requiresOrg: true, description: 'How the organization is structured, and who leads each unit.' },
   people:           { label: 'People', section: 'Foundation', icon: Users, requiresOrg: true, description: 'Everyone recorded in this organization, and whose record is incomplete.' },
-  capabilities:     { label: 'School Capabilities', section: 'Foundation', icon: Target, requiresOrg: true, description: 'What people need to be able to do, and who is assigned to each.' },
-  coverage:         { label: 'Data Coverage', section: 'Foundation', icon: ShieldCheck, requiresOrg: true, description: 'How far this organization’s data has travelled through the Brain, stage by stage.' },
+  capabilities:     { label: 'Capabilities', section: 'Foundation', icon: Target, requiresOrg: true, description: 'What people need to be able to do, and who is assigned to each.' },
+  coverage:         { label: 'Data Coverage', section: 'Foundation', icon: ShieldCheck, requiresOrg: true, hidden: true, parent: 'home', description: 'How far this organization’s data has travelled through the Brain, stage by stage.' },
   ingestion:        { label: 'Ingestion', section: 'Foundation', icon: Upload, requiresOrg: true, description: 'Bring this organization’s data in from a file.' },
 
 
@@ -98,7 +98,7 @@ export const VIEW_META: Record<View, ViewMeta> = {
   // from a case opened off a recommendation. See viewChain() in App.tsx.
   signalchain:      { label: 'Signal Chain', section: 'Intelligence Loop', icon: Workflow, requiresOrg: true, hidden: true, parent: 'signals', description: 'The full trace from this signal to its evidence, case, decision, execution, outcome and learning.' },
 
-  executive:        { label: 'Executive Dashboard', section: 'Analytics', icon: Gauge, requiresOrg: true, description: 'School health at a glance.' },
+  executive:        { label: 'Executive Dashboard', section: 'Analytics', icon: Gauge, requiresOrg: true, description: 'Organization health at a glance.' },
   analytics:        { label: 'Decision Analytics', section: 'Analytics', icon: ChartNoAxesColumn, requiresOrg: true, description: 'How decisions are performing over time.' },
   decisionintel:    { label: 'Decision Intelligence', section: 'Analytics', icon: TrendingUp, requiresOrg: true, description: 'Patterns across decisions, risks and outcomes.' },
   mentalmodels:     { label: 'Organizational Knowledge', section: 'Analytics', icon: Notebook, requiresOrg: true, description: 'The mental models the organization reasons with.' },
@@ -124,9 +124,9 @@ export const VIEW_META: Record<View, ViewMeta> = {
   copilot:          { label: 'AI Assistant', section: 'Knowledge', icon: Sparkles, requiresOrg: true, hidden: true },
   aiworkspace:      { label: 'AI Assistant', section: 'Knowledge', icon: Sparkles, requiresOrg: true, hidden: true },
 
-  agents:           { label: 'Agent Monitor', section: 'Automation', icon: Activity, requiresOrg: true, description: 'What the agents are doing, and on whose authority.' },
-  tasks:            { label: 'Task Orchestrator', section: 'Automation', icon: ListChecks, requiresOrg: true, description: 'Scheduled and queued work.' },
-  policies:         { label: 'Policy Management', section: 'Automation', icon: ShieldCheck, requiresOrg: true, description: 'The rules execution must respect.' },
+  agents:           { label: 'Agent Monitor', section: 'Automation', icon: Activity, requiresOrg: true, hidden: true, description: 'What the agents are doing, and on whose authority.' },
+  tasks:            { label: 'Task Orchestrator', section: 'Automation', icon: ListChecks, requiresOrg: true, hidden: true, description: 'Scheduled and queued work.' },
+  policies:         { label: 'Policy Management', section: 'Automation', icon: ShieldCheck, requiresOrg: true, hidden: true, description: 'The rules execution must respect.' },
 
   // Platform Services: the cross-cutting services every module runs on. One
   // screen (components/platform/PlatformServices) renders all eight, and the
@@ -170,7 +170,7 @@ export function breadcrumbsFor(view: View, orgName?: string): CrumbSpec[] {
 
   const trail: CrumbSpec[] = [{ label: 'Home', view: 'home' }];
 
-  if (orgName && meta.requiresOrg) trail.push({ label: orgName });
+  if (orgName && meta.requiresOrg) trail.push({ label: orgName, view: 'home' });
 
   trail.push({ label: meta.section });
 

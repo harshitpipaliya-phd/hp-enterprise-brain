@@ -5,10 +5,10 @@ import type { ScoreExplain } from '../../../api/departmentIntelligence';
  * HOW THIS SCORE IS CALCULATED, SIMPLY.
  *
  * ═════════════════════════════════════════════════════════════════════════════
- * OPEN BY DEFAULT
+ * CLOSED BY DEFAULT, ONE CLICK AWAY
  *
- * A score nobody can check is a score nobody should act on. This is the only
- * fold on the page that starts open, because the arithmetic is the argument.
+ * A score nobody can check is a score nobody should act on, so the arithmetic
+ * is always on the page; it starts closed so it does not bury the actions.
  *
  * ═════════════════════════════════════════════════════════════════════════════
  * THE TABLE ADDS UP IN FRONT OF THE READER
@@ -31,7 +31,7 @@ export function ScoreExplainFold({ scoreExplain }: { scoreExplain: ScoreExplain 
   const { components, excluded, total } = scoreExplain;
 
   return (
-    <details className="dv-fold" open>
+    <details className="dv-fold">
       <summary>
         <h3>How this score is calculated, simply</h3>
         <span className="dv-panel__sub">

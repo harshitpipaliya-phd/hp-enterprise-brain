@@ -1,0 +1,114 @@
+/* DEPTH THEME. Imported last. It adds elevation and light to surfaces that
+   already exist; it changes no layout, spacing or text colour, so it cannot
+   move anything or reduce contrast. Colours are all derived from tokens. */
+
+:root {
+  --edge-light: color-mix(in srgb, #fff 75%, transparent);
+  --shadow:
+    inset 0 1px 0 var(--edge-light),
+    0 1px 1px rgba(74, 64, 53, .06),
+    0 3px 6px -2px rgba(74, 64, 53, .08),
+    0 14px 28px -16px rgba(74, 64, 53, .22);
+  --shadow-raise:
+    inset 0 1px 0 var(--edge-light),
+    0 2px 3px rgba(74, 64, 53, .08),
+    0 10px 18px -6px rgba(74, 64, 53, .14),
+    0 26px 44px -22px rgba(74, 64, 53, .32);
+  --shadow-md: var(--shadow);
+}
+
+[data-theme='dark'] {
+  --edge-light: color-mix(in srgb, #fff 7%, transparent);
+  --shadow: inset 0 1px 0 var(--edge-light), 0 2px 4px rgba(0, 0, 0, .35), 0 16px 30px -18px rgba(0, 0, 0, .7);
+  --shadow-raise: inset 0 1px 0 var(--edge-light), 0 6px 14px rgba(0, 0, 0, .4), 0 28px 46px -22px rgba(0, 0, 0, .8);
+}
+
+/* A soft light from the top, so the page reads as a space with cards in it. */
+.s-content {
+  background:
+    radial-gradient(1100px 460px at 85% -10%, color-mix(in srgb, var(--accent-intelligence) 12%, transparent), transparent 70%),
+    radial-gradient(900px 420px at -10% 0%, color-mix(in srgb, var(--accent-intelligence) 7%, transparent), transparent 70%);
+}
+
+/* Cards and panels across every screen. */
+:is(.u-card, .u-metric, .eb-card, .eb-stat-card, .intel-panel, .intel-kpi, .aii-card, .gd-card, .dbc-card,
+    .opsi-panel, .aiw-panel, .cc-panel, .cov-card, .dp-card, .imp-card, .ingestion-card, .dv-tile, .dv-step,
+    .orgi__verdict, .orgi__panel, .orgi__fold, .u-table-wrap) {
+  box-shadow: var(--shadow);
+}
+:is(.u-card, .u-metric, .eb-card, .eb-stat-card, .intel-kpi, .aii-card, .dv-tile, .orgi__numbers > div) {
+  background-image: linear-gradient(165deg, color-mix(in srgb, #fff 55%, transparent), transparent 55%);
+}
+[data-theme='dark'] :is(.u-card, .u-metric, .eb-card, .eb-stat-card, .intel-kpi, .aii-card, .dv-tile, .orgi__numbers > div) {
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, .04), transparent 55%);
+}
+
+/* Only things that can be clicked lift. */
+:is(.u-card-interactive, button.u-metric, a.u-card, button.eb-stat-card, button.intel-kpi) {
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+:is(.u-card-interactive, button.u-metric, a.u-card, button.eb-stat-card, button.intel-kpi):hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-raise);
+}
+
+/* Buttons sit on the surface and press into it. */
+.u-btn-primary {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .18), transparent 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 0 var(--action-primary-active), 0 8px 16px -8px rgba(74, 64, 53, .45);
+}
+.u-btn-primary:hover:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 3px 0 var(--action-primary-active), 0 12px 20px -10px rgba(74, 64, 53, .5);
+}
+.u-btn-secondary { box-shadow: inset 0 1px 0 var(--edge-light), 0 2px 0 var(--border-subtle), 0 6px 12px -8px rgba(74, 64, 53, .3); }
+.u-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+
+.s-sidebar { box-shadow: 8px 0 26px -20px rgba(74, 64, 53, .45); }
+.s-item-active { box-shadow: var(--shadow); }
+.s-header { box-shadow: 0 8px 22px -18px rgba(74, 64, 53, .5); }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.u-card-interactive, button.u-metric, a.u-card, button.eb-stat-card, button.intel-kpi):hover { transform: none; }
+}
+
+/* Navigation is a list, not a stack of cards: only the current screen is raised. */
+.s-shell :is(.s-sidebar, .s-header) button { box-shadow: none; }
+.s-shell .s-sidebar button.s-item-active { box-shadow: var(--shadow); }
+
+/* Header actions stay readable over the header's pattern. */
+.u-ph .u-btn-secondary { background-color: var(--surface-card); color: var(--content-primary); }
+
+/* The current step of the path is a button so it can reopen its screen; it
+   looks like the text it replaced. */
+.s-shell .s-header button.u-crumb-reset { padding: 0; background: none; border: 0; box-shadow: none; font-family: inherit; cursor: pointer; }
+
+/* Sidebar section headings: a gold marker, the theme's deep gold for the words
+   and a hairline that fades out, so each group reads as a titled block. */
+.s-shell .s-sidebar :is(h2.s-section-title, button.s-section-group-header) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent-intelligence-deep);
+}
+.s-shell .s-sidebar :is(h2.s-section-title, button.s-section-group-header)::before {
+  content: '';
+  flex: none;
+  width: 4px;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--accent-intelligence), var(--accent-intelligence-deep));
+  box-shadow: 0 2px 5px -1px color-mix(in srgb, var(--accent-intelligence-deep) 55%, transparent);
+}
+.s-shell .s-sidebar h2.s-section-title::after,
+.s-shell .s-sidebar button.s-section-group-header > span:first-child::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent-intelligence) 45%, transparent), transparent);
+}
+.s-shell .s-sidebar button.s-section-group-header > span:first-child { display: flex; flex: 1; align-items: center; gap: 8px; }
+.s-shell .s-sidebar button.s-section-group-header:hover { color: var(--content-primary); }

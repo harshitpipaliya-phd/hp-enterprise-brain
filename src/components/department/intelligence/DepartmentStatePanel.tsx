@@ -18,8 +18,6 @@ import type { DepartmentState } from '../../../api/departmentIntelligence';
 export function DepartmentStatePanel({ state }: { state: DepartmentState }) {
   return (
     <Panel>
-      <p className="dv-summary">{state.summary}</p>
-
       {state.tasks.length === 0 ? (
         <p className="dv-why">
           No task is outstanding that this model can measure. That is a statement about what is

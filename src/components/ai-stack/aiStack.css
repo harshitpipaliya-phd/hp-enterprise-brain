@@ -20,32 +20,33 @@
 
 /* ---- Module toggle (host screens) ----------------------------------- */
 
-.ais-toggle-bar { display: flex; justify-content: flex-end; margin-bottom: var(--space-3); }
-.ais-toggle {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-inset);
-}
+/* Page tabs: left-aligned on the same edge as the page under them. */
+.ais-toggle-bar { display: flex; margin-bottom: var(--space-5); border-bottom: 1px solid var(--border-subtle); overflow-x: auto; overflow-y: hidden; }
+
+/* The wrapper around the host screen must not bring back the screen's own side
+   padding, which pushed the page in from the tabs and from every other screen. */
+.s-content-inner > .ais-host-module > :has(> .u-ph) { max-width: none; margin-inline: 0; padding-inline: 0; padding-block-start: 0; }
+.ais-toggle { display: flex; flex-wrap: wrap; column-gap: var(--space-5); }
 .ais-toggle-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  flex-shrink: 0;
+  margin-bottom: -1px;
+  padding: 8px 2px 10px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-bottom: 2px solid transparent;
   background: transparent;
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--content-secondary);
+  white-space: nowrap;
   cursor: pointer;
 }
 .ais-toggle-btn:hover { color: var(--content-primary); }
-.ais-toggle-btn[aria-pressed='true'] { background: var(--surface-card); color: var(--content-primary); box-shadow: var(--shadow-sm); }
-.ais-toggle-btn:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.ais-toggle-btn[aria-pressed='true'] { border-bottom-color: var(--color-gold-500); color: var(--content-primary); }
+.ais-toggle-btn:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
 
 /* ---- Tab strip ------------------------------------------------------- */
 
@@ -236,3 +237,24 @@
 }
 .ais-bar { height: 8px; min-width: 80px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-inset); }
 .ais-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--color-gold-500); }
+
+/* A tab is text and an underline, without the app's default button surface. */
+.s-content-inner .ais-toggle .ais-toggle-btn { background: none; box-shadow: none; border-radius: 0; border-width: 0 0 2px; border-style: solid; transform: none; }
+
+/* The module's view buttons, in the shell's top bar. */
+.ais-top { display: flex; gap: var(--space-2); margin-right: var(--space-2); }
+.s-shell button.ais-top-btn, button.ais-top-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
+  min-width: 32px; height: 32px; padding: 0 var(--space-3); font-size: var(--fs-small); font-weight: 600; white-space: nowrap;
+  color: var(--content-primary); background: var(--surface-card);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-pill); box-shadow: none; cursor: pointer;
+}
+.s-shell button.ais-top-btn:hover, button.ais-top-btn:hover { background: var(--surface-hover); }
+.s-shell button.ais-top-btn[aria-pressed='true'], button.ais-top-btn[aria-pressed='true'] {
+  color: var(--action-content); background: var(--action-primary); border-color: var(--action-primary);
+}
+@media (max-width: 900px) {
+  .ais-top { gap: var(--space-1); margin-right: 0; }
+  .s-shell button.ais-top-btn, button.ais-top-btn { padding: 0; width: 32px; }
+  .ais-top-btn span { display: none; }
+}

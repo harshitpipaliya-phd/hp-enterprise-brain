@@ -1,0 +1,26 @@
+.sty { container: sty / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-bottom: var(--space-5); }
+.sty h2 { margin: 0; font-size: var(--fs-emphasis); font-weight: 700; }
+.sty__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.sty__card {
+  display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-4) var(--space-5);
+  overflow-wrap: anywhere; background: var(--surface-card); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md); box-shadow: var(--shadow);
+  --tone: var(--content-secondary); --tone-bg: var(--surface-inset);
+}
+.sty__card[data-level='high'] { --tone: var(--feedback-error-content); --tone-bg: var(--feedback-error-surface); }
+.sty__card[data-level='medium'] { --tone: var(--feedback-warning-content); --tone-bg: var(--feedback-warning-surface); }
+.sty__card { box-shadow: inset 0 3px 0 var(--tone), var(--shadow); }
+.sty__card h3 { margin: 0; font-size: var(--fs-body); font-weight: 700; line-height: var(--lh-snug); }
+.sty__card p { margin: 0; font-size: var(--fs-small); line-height: var(--lh-body); color: var(--content-secondary); }
+.sty__card b { color: var(--content-primary); }
+.sty__tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sty__tags span { padding: 2px var(--space-3); border-radius: var(--radius-pill); font-weight: 700; text-transform: capitalize; }
+.sty__level { color: var(--tone); background: var(--tone-bg); }
+.sty__sample { color: var(--content-tertiary); background: var(--surface-inset); }
+.sty__card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.sty__card dt { font-size: var(--fs-small); color: var(--content-tertiary); }
+.sty__card dd { margin: 0; font-weight: 700; color: var(--content-primary); }
+.sty .sty__open { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-1-5); margin-top: auto; padding: var(--space-1) 0; font-size: var(--fs-small); font-weight: 600; color: var(--accent-intelligence-deep); background: none; border: 0; box-shadow: none; cursor: pointer; }
+.sty__all { justify-self: center; }
+@container sty (max-width: 940px) { .sty__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container sty (max-width: 600px) { .sty__grid { grid-template-columns: minmax(0, 1fr); } }

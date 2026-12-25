@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
+import { ChevronRight, MoreHorizontal } from 'lucide-react';
 import { StatusBadge } from './primitives';
 import type { BadgeTone } from './primitives';
 
@@ -120,13 +120,38 @@ function isNavSectionEyebrow(eyebrow: React.ReactNode): boolean {
     && NAV_SECTION_EYEBROWS.has(eyebrow.trim().toLowerCase());
 }
 
+/**
+ * EVERY PAGE, ONE CARD, ITS OWN COLOUR.
+ *
+ * The header's layout is identical everywhere; only its tint and pattern differ,
+ * so a reader can tell pages apart at a glance. The main screens are pinned so
+ * neighbours in the sidebar never share a look; anything else is derived from
+ * its name, which keeps it the same on every visit.
+ */
+const PAGE_TONES: Record<string, number> = {
+  departments: 1, people: 2, capabilities: 3, ingestion: 5, 'data coverage': 1,
+  signals: 4, evidence: 3, deliberation: 2, findings: 5,
+  analytics: 1, 'executive dashboard': 0, 'decision intelligence': 2,
+};
+
+export function headerTone(name: string): number {
+  const key = name.trim().toLowerCase();
+  if (key in PAGE_TONES) return PAGE_TONES[key];
+
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  return hash % 6;
+}
+
 export function PageHeader({
   title, variant = 'list', eyebrow, description, icon, status, meta,
-  breadcrumbs, back, actions, aside, children, className = '', id,
+  breadcrumbs, actions, aside, children, className = '', id,
 }: PageHeaderProps) {
   const metaItems = (meta ?? []).filter(Boolean) as PageHeaderMeta[];
-  const hasCrumbs = !!breadcrumbs?.length;
   const shownEyebrow = eyebrow && !isNavSectionEyebrow(eyebrow) ? eyebrow : null;
+  const lastCrumb = breadcrumbs?.[breadcrumbs.length - 1]?.label;
+  // `breadcrumbs` and `back` are not drawn: the shell's top bar is the one path.
+  const tone = headerTone(typeof title === 'string' ? title : lastCrumb ?? variant);
 
   return (
     <header
@@ -134,18 +159,7 @@ export function PageHeader({
       className={['u-ph', className].filter(Boolean).join(' ')}
       data-variant={variant}
     >
-      {(hasCrumbs || back) && (
-        <div className="u-ph__top">
-          {back && (
-            <button type="button" className="u-ph__back" onClick={back.onClick}>
-              <ArrowLeft size={14} aria-hidden="true" />
-              {back.label}
-            </button>
-          )}
-          {hasCrumbs && <PageHeaderBreadcrumbs items={breadcrumbs!} />}
-        </div>
-      )}
-
+      <div className="u-ph__card" data-tone={tone}>
       <div className="u-ph__bar">
         <div className="u-ph__lead">
           {icon && <span className="u-ph__icon" aria-hidden="true">{icon}</span>}
@@ -189,6 +203,7 @@ export function PageHeader({
       </div>
 
       {children && <div className="u-ph__below">{children}</div>}
+      </div>
     </header>
   );
 }
