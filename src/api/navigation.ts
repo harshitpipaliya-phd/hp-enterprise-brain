@@ -10,8 +10,13 @@ import { request } from './client';
 export interface NavigationItem {
   id: string;
   label: string;
+  description?: string;
   icon?: string;
   route?: string;
+  /** Needs a selected organization before it can be opened. Absent on section (branch) nodes. */
+  requires_org?: boolean;
+  /** Section nodes only: renders as a toggleable group header rather than a static heading. */
+  is_collapsible?: boolean;
   /** Present only on branch nodes; leaves omit it entirely. */
   children?: NavigationItem[];
 }

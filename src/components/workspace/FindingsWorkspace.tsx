@@ -1,5 +1,6 @@
 import { ClipboardCheck } from 'lucide-react';
-import { PageHeader } from '../../ui';
+import { PageHeader, HeaderActions } from '../../ui';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 import FindingsPanel from './FindingsPanel';
 
 /**
@@ -9,7 +10,12 @@ import FindingsPanel from './FindingsPanel';
  * is composed tenant-wide (every registered FindingSource for this
  * organization), not per-subject.
  */
-export default function FindingsWorkspace({ tenantId }: { tenantId: string }) {
+export default function FindingsWorkspace({
+  tenantId, onExploreModuleInGraph,
+}: {
+  tenantId: string;
+  onExploreModuleInGraph?: () => void;
+}) {
   return (
     <div>
       <PageHeader
@@ -18,6 +24,11 @@ export default function FindingsWorkspace({ tenantId }: { tenantId: string }) {
         eyebrow="Intelligence Loop"
         title="Findings"
         description="Every finding classified as a validated fact, a hypothesis or a prediction, each with its own evidence and disclosed limitations — the same contract K-12 and G2G expose over their own data."
+        actions={(
+          <HeaderActions>
+            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} />
+          </HeaderActions>
+        )}
       />
 
       <div style={{ marginTop: 16 }}>

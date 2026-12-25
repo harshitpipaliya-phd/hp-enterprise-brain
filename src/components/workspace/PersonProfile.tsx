@@ -4,6 +4,7 @@ import { personProfileApi } from '../../api/personProfile';
 import type { PersonProfile as PersonProfileData, PersonProfileNarrative } from '../../api/personProfile';
 import { Panel, Button, Spinner, ErrorState, ConsequenceEmpty } from '../../ui';
 import { useTheme } from '../../hooks/useTheme';
+import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
 
 /**
  * Phase 7.5 — "tell me about this person" across K-12, G2G and Enterprise
@@ -16,7 +17,12 @@ import { useTheme } from '../../hooks/useTheme';
  * "not yet confirmed" for the K-12 section — this is correct behaviour, not
  * a bug, and the screen says so rather than hiding the section.
  */
-export default function PersonProfile({ tenantId }: { tenantId: string }) {
+export default function PersonProfile({
+  tenantId, onExploreModuleInGraph,
+}: {
+  tenantId: string;
+  onExploreModuleInGraph?: () => void;
+}) {
   const theme = useTheme();
   const [g2gUserId, setG2gUserId] = useState('');
   const [data, setData] = useState<PersonProfileData | PersonProfileNarrative | null>(null);
@@ -76,11 +82,14 @@ export default function PersonProfile({ tenantId }: { tenantId: string }) {
 
   return (
     <div style={{ padding: 24, maxWidth: 820, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-        <Users size={22} />
-        <h1 style={{ fontSize: 18, fontWeight: 600, color: theme.text, margin: 0 }}>
-          Person Profile — across K-12, G2G and Enterprise Brain
-        </h1>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Users size={22} />
+          <h1 style={{ fontSize: 18, fontWeight: 600, color: theme.text, margin: 0 }}>
+            Person Profile — across K-12, G2G and Enterprise Brain
+          </h1>
+        </div>
+        <ViewModuleGraphButton onExplore={onExploreModuleInGraph} />
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, alignItems: 'flex-end' }}>

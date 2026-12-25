@@ -7,8 +7,7 @@ import {
   Trash2, Users, Waypoints, XCircle,
 } from 'lucide-react';
 import type { View } from '../../App';
-import { VIEW_META } from '../../shell/viewMeta';
-import { visibleViewsForRole } from '../../shell/roleAccess';
+import { useNavigationData } from '../../shell/navigationData';
 import {
   Button, ConfirmationDialog, DataTable, EmptyState, HeaderActions, PageHeader,
   SearchInput, Select, StatusBadge, Switch, TablePagination, Tabs,
@@ -84,10 +83,10 @@ export interface PlatformServicesProps {
  */
 const GRAPH_CONNECTED_SERVICES = new Set<View>(['rbac', 'workflow', 'documents', 'integrations', 'audit', 'eventbus']);
 
-export default function PlatformServices({ service, tenantId, organizationName, userRole, onNavigate, onExploreModuleInGraph }: PlatformServicesProps) {
+export default function PlatformServices({ service, tenantId, organizationName, onNavigate, onExploreModuleInGraph }: PlatformServicesProps) {
   const [refreshKey, setRefreshKey] = useState(0);
   const Panel = PANELS[service];
-  const visible = visibleViewsForRole(userRole);
+  const { navViews } = useNavigationData();
 
   return Panel ? (
     <Panel
@@ -96,7 +95,7 @@ export default function PlatformServices({ service, tenantId, organizationName, 
       orgName={organizationName}
       refreshKey={refreshKey}
       onRefresh={() => setRefreshKey((k) => k + 1)}
-      canOpen={(v) => visible.has(v)}
+      canOpen={(v) => navViews.includes(v)}
       onNavigate={onNavigate}
       onExploreModuleInGraph={GRAPH_CONNECTED_SERVICES.has(service) ? onExploreModuleInGraph : undefined}
     />
@@ -173,7 +172,8 @@ function Frame({
   headline?: Headline;
   children: ReactNode;
 }) {
-  const { label, description, icon: Icon } = VIEW_META[ctx.service];
+  const { viewMeta } = useNavigationData();
+  const { label, description, icon: Icon } = viewMeta[ctx.service];
   return (
     <div className="ps-page">
       <PageHeader

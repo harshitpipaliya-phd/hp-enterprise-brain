@@ -3,8 +3,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 
 import { ModuleAiStackFrame } from '../src/components/ai-stack/ModuleAiStackFrame';
 import { AI_STACK_GRAPH_VIEWS } from '../src/components/ai-stack/moduleViews';
-import { VIEW_META } from '../src/shell/viewMeta';
+import { buildNavigationData } from './fixtures/navigationFixture';
 import { AI_CAPABILITIES } from '../src/components/ai-intelligence/core/registry';
+
+const { viewMeta: VIEW_META } = buildNavigationData('admin');
 
 // Same substitution aiStackFrame.test.tsx uses for ModuleAiStackPanel, applied to
 // the new graph pane — these tests are about the frame's toggle, not the real
