@@ -54,6 +54,7 @@ import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { AppShell } from './shell/AppShell';
 import { NavigationDataContext, useNavigationFetch } from './shell/navigationData';
 import { ModuleAiStackFrame } from './components/ai-stack/ModuleAiStackFrame';
+import { ScreenInsight } from './ui/ScreenInsight';
 import { NotificationBell } from './components/NotificationBell';
 import { ToastProvider, useToast } from './components/Toast';
 import { api } from './api/organization';
@@ -164,6 +165,7 @@ function AuthenticatedApp() {
     restored?.view === 'edit' ? 'details' : ((restored?.view as View) || HOME_VIEW),
   );
   const [tenantId, setTenantId] = useState(authTenantId);
+  const [screenKey, setScreenKey] = useState(0);
   const [selected, setSelected] = useState<Organization | null>(restored?.organization ?? null);
   /*
     THE NODE GRAPH EXPLORER SHOULD OPEN ON, when a screen sent the user there.
@@ -718,7 +720,12 @@ function AuthenticatedApp() {
       hasSelectedOrg={!!selected}
       userName={userName}
       userRole={userRole}
-      onNavigate={(v) => navigate(v, selected ?? undefined)}
+      onNavigate={(v) => {
+        // Choosing the screen already open starts it again from its first page,
+        // which is how the path at the top leads back from a record.
+        if (v === view) { saveSession({ personId: null }); setScreenKey((k) => k + 1); }
+        navigate(v, selected ?? undefined);
+      }}
       onLogout={logout}
       onOpenAiConsole={(route) => { setAiRoute(route); navigate('ai', selected ?? undefined); }}
       // The real NotificationBell, passed in rather than invented by the shell.
@@ -727,7 +734,7 @@ function AuthenticatedApp() {
       // bell that reports zero.
       notificationSlot={selected ? <NotificationBell tenantId={selected.tenantId} /> : undefined}
     >
-      <ErrorBoundary key={view} label={view}>
+      <ErrorBoundary key={`${view}-${screenKey}`} label={view}>
         {/* Module AI Stack: an admin-only toggle above the eighteen module screens that
             carry one (components/ai-stack/moduleViews.ts). Renders the screen alone
             everywhere else. Keyed by the boundary above, so it resets per view. */}
@@ -796,7 +803,6 @@ function AuthenticatedApp() {
                   onUpdated: (org: Organization) => { setSelected(org); saveSession({ organization: org }); showToast('success', 'Organization updated'); },
                   onArchive: () => navigate('archive', selected),
                   onExploreInGraph: exploreInGraph,
-                  onExploreModuleInGraph: () => exploreModuleInGraph('home'),
                   onOpenDepartment: viewDepartment,
                 }}
               />
@@ -844,7 +850,6 @@ function AuthenticatedApp() {
                   onUpdated: (org: Organization) => { setSelected(org); saveSession({ organization: org }); showToast('success', 'Organization updated'); },
                   onArchive: () => navigate('archive', selected),
                   onExploreInGraph: exploreInGraph,
-                  onExploreModuleInGraph: () => exploreModuleInGraph('home'),
                   onOpenDepartment: viewDepartment,
                 }}
               />
@@ -1085,6 +1090,7 @@ function AuthenticatedApp() {
                 }}
               />
             )}
+            <ScreenInsight view={view} tenantId={selected?.tenantId} />
         </ModuleAiStackFrame>
       </ErrorBoundary>
     </AppShell>

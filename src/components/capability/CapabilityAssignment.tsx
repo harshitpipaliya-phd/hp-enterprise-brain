@@ -20,7 +20,7 @@ interface Props {
 const TARGET_TYPES = ['Person', 'Department', 'Organization', 'JobRole'] as const;
 type TargetType = (typeof TARGET_TYPES)[number];
 
-export default function CapabilityAssignment({ capability, onBack }: Props) {
+export default function CapabilityAssignment({ capability }: Props) {
   const [targetType, setTargetType] = useState<TargetType>('Person');
   const [targetId, setTargetId] = useState('');
   const [people, setPeople] = useState<any[]>([]);
@@ -90,7 +90,6 @@ export default function CapabilityAssignment({ capability, onBack }: Props) {
 
   return (
     <div>
-      <button onClick={onBack}>← Back</button>
       <h2>Assign Capability — {capability.name}</h2>
       {error && <div style={{ color: 'red' }}>{error}</div>}
       {success && <div style={{ color: 'green' }}>{success}</div>}

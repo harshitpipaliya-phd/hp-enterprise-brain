@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { Sidebar } from '../src/shell/Sidebar';
 import { AppShell } from '../src/shell/AppShell';
-import { NavigationDataContext, breadcrumbsFor as breadcrumbsForWith } from '../src/shell/navigationData';
+import { NavigationDataContext, breadcrumbsFor as breadcrumbsForWith, deriveFromTree } from '../src/shell/navigationData';
 import { buildNavigationData } from './fixtures/navigationFixture';
 import type { View } from '../src/App';
 import { readCollapsePreference } from '../src/shell/useSidebarState';
@@ -15,7 +15,7 @@ import { readCollapsePreference } from '../src/shell/useSidebarState';
  * tests/fixtures/navigationFixture.ts's header for why a fixture here is not
  * a second production source of truth.
  */
-const navViewsForRole = (role: string | null): View[] => buildNavigationData(role).navViews as View[];
+const navViewsForRole = (role: string | null): View[] => deriveFromTree(buildNavigationData(role).tree).allViews;
 const breadcrumbsFor = (view: View, orgName?: string) =>
   breadcrumbsForWith(view, buildNavigationData('admin').viewMeta, orgName);
 
@@ -492,8 +492,8 @@ describe('breadcrumbs', () => {
   it('gives a destination only to crumbs that navigate', () => {
     const trail = breadcrumbsFor('people', 'Scholar Clone');
     expect(trail[0].view).toBe('home');
-    // Organization name and section heading are context, not links.
-    expect(trail[1].view).toBeUndefined();
+    // The organization name opens its page; the section heading goes nowhere.
+    expect(trail[1].view).toBe('home');
     expect(trail[2].view).toBeUndefined();
     expect(trail[trail.length - 1].view).toBeUndefined();
   });

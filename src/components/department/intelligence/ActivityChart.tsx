@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NotMeasurable, Panel, shortDate } from '../../intelligence/parts';
 import type { Activity } from '../../../api/departmentIntelligence';
 
@@ -28,6 +29,22 @@ import type { Activity } from '../../../api/departmentIntelligence';
  * see the lines loses none of the meaning.
  */
 export function ActivityChart({ activity, onFix }: { activity: Activity; onFix?: () => void }) {
+  // The chart is drawn at its real pixel width, so the 12px labels stay 12px on
+  // a phone and on a wide monitor alike.
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(1000);
+
+  useEffect(() => {
+    if (!box || typeof ResizeObserver === 'undefined') return undefined;
+
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setWidth(Math.round(entry.contentRect.width));
+    });
+    observer.observe(box);
+
+    return () => observer.disconnect();
+  }, [box]);
+
   if (!activity.supported || activity.weeks.length === 0) {
     return (
       <Panel title="Activity over time">
@@ -59,7 +76,7 @@ export function ActivityChart({ activity, onFix }: { activity: Activity; onFix?:
 
   // Geometry. A viewBox rather than pixels, so the chart scales with the panel
   // and the stroke widths stay honest at every size.
-  const W = 1000;
+  const W = width;
   const H = 220;
   const padL = 44;
   const padR = 16;
@@ -120,7 +137,7 @@ export function ActivityChart({ activity, onFix }: { activity: Activity; onFix?:
         )}
       </div>
 
-      <div className="dv-chart">
+      <div className="dv-chart" ref={setBox}>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={description}>
           {gridValues.map((value) => (
             <g key={value}>
@@ -135,7 +152,7 @@ export function ActivityChart({ activity, onFix }: { activity: Activity; onFix?:
               <text
                 x={padL - 8}
                 y={y(value) + 4}
-                fontSize={11}
+                fontSize={12}
                 fill="var(--content-tertiary)"
                 textAnchor="end"
               >
@@ -170,7 +187,7 @@ export function ActivityChart({ activity, onFix }: { activity: Activity; onFix?:
               key={weeks[i].weekStart}
               x={x(i)}
               y={H - 12}
-              fontSize={11}
+              fontSize={12}
               fill="var(--content-tertiary)"
               textAnchor={i === 0 ? 'start' : i === weeks.length - 1 ? 'end' : 'middle'}
             >

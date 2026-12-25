@@ -73,7 +73,7 @@ const FINDINGS = 3;
 const STRENGTHS = 3;
 const RISKS = 3;
 const OPPORTUNITIES = 3;
-const ACTIONS = 4;
+const ACTIONS = 3;
 
 /** Risk states that describe history rather than live exposure. */
 const CLOSED_RISK_STATES = ['mitigated', 'closed', 'resolved', 'accepted'];
@@ -178,13 +178,21 @@ export default function OrganizationIntelligenceSection({ tenantId, onNavigate }
   const anything = healthPct !== null || narrative.length > 0 || findings.length > 0
     || strengths.length > 0 || openRisks.length > 0 || opportunities.length > 0 || actions.length > 0;
 
+  const consequence = data.state?.consequence;
+  const dimensions = asArray<StateDimension>(data.state?.state?.dimensions);
+
+  /* The server's own counts. One it did not publish gets no tile, never a zero. */
+  const numbers = [
+    { label: 'Open risks', value: consequence?.openRisks, tone: 'crit' },
+    { label: 'Risks with no owner', value: consequence?.unownedRisks, tone: 'warn' },
+    { label: 'Critical gaps', value: consequence?.criticalGaps, tone: 'crit' },
+    { label: 'Steps recorded in the decision loop', value: data.state?.totals?.loopRecords, tone: 'state' },
+  ].filter((n): n is { label: string; value: number; tone: string } => typeof n.value === 'number');
+
   return (
     <section className="orgi" aria-labelledby="orgi-title">
       <div className="orgi__head">
-        <div>
-          <span className="orgi__kicker">Organization intelligence</span>
-          <h2 id="orgi-title">What the organization&rsquo;s data is telling us.</h2>
-        </div>
+        <h2 id="orgi-title">Where the organization stands</h2>
         <div className="orgi__head-actions">
           {data.state?.computedAt && (
             <span className="orgi__stamp" title={`Data version ${data.state.dataVersion}`}>
@@ -219,19 +227,16 @@ export default function OrganizationIntelligenceSection({ tenantId, onNavigate }
         </div>
       ) : (
         <>
-          {/* ── Band 1 · health and the executive reading ─────────────────── */}
-          <div className="orgi__band orgi__band--summary">
+          {/* 1. The verdict. */}
+          <div className="orgi__verdict" data-tone={healthPct === null ? 'state' : healthTone(healthPct)}>
             <div className="orgi__health">
               <span className="orgi__label">Overall organizational health</span>
               {healthPct === null ? (
-                <>
-                  <p className="orgi__unavailable">Health score unavailable — insufficient evidence</p>
-                  {overall?.why && <p className="orgi__health-why">{overall.why}</p>}
-                </>
+                <p className="orgi__unavailable">Health score unavailable — insufficient evidence</p>
               ) : (
                 <>
                   <div className="orgi__figure">
-                    <strong>{healthPct}<span>%</span></strong>
+                    <strong>{healthPct}</strong><span>%</span>
                     <em data-tone={healthTone(healthPct)}>{sentence(overall?.band)}</em>
                   </div>
                   <div
@@ -241,11 +246,10 @@ export default function OrganizationIntelligenceSection({ tenantId, onNavigate }
                   >
                     <span style={{ width: `${healthPct}%` }} data-tone={healthTone(healthPct)} />
                   </div>
-                  <p className="orgi__health-meta">
+                  <p className="orgi__muted">
                     {measured}
                     {overall?.stage ? ` · ${sentence(overall.stage)} stage` : ''}
                   </p>
-                  {overall?.why && <p className="orgi__health-why">{overall.why}</p>}
                 </>
               )}
             </div>
@@ -258,97 +262,22 @@ export default function OrganizationIntelligenceSection({ tenantId, onNavigate }
                   produced a pattern to summarise.
                 </p>
               ) : (
-                narrative.map((line) => <p key={line}>{line}</p>)
+                <ul>{narrative.map((line) => <li key={line}>{line}</li>)}</ul>
+              )}
+              {overall?.why && (
+                <details className="orgi__why">
+                  <summary>How is this score worked out?</summary>
+                  <p>{overall.why}</p>
+                </details>
               )}
             </div>
           </div>
 
-          {/* ── Band 2 · key findings ─────────────────────────────────────── */}
-          {findings.length > 0 && (
-            <div className="orgi__band">
-              <span className="orgi__label">Key findings</span>
-              <div className="orgi__findings" role="list" aria-label="Key findings">
-                {findings.map((gap) => (
-                  <article key={gap.id} role="listitem" className="orgi__finding" data-tone={bandTone(gap.band)}>
-                    <header>
-                      <span className="orgi__chip" data-tone={bandTone(gap.band)}>{sentence(gap.band)}</span>
-                      <span className="orgi__area">{humanize(gap.area)}</span>
-                    </header>
-                    <h3>{gap.title}</h3>
-                    <p className="orgi__note"><em>Why it matters</em> {gap.whyItMatters}</p>
-                    <Evidence items={gap.evidence} />
-                  </article>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ── Band 3 · strengths | risks | opportunities ────────────────── */}
-          <div className="orgi__band orgi__band--three">
-            <Column
-              icon={<CheckCircle2 size={15} aria-hidden="true" />}
-              tone="good"
-              title="Strengths"
-              count={strengths.length}
-              empty="No dimension of this organization scores highly enough yet to be reported as a strength."
-            >
-              {strengths.map((dimension) => (
-                <li key={dimension.key}>
-                  <strong>{strengthHeadline(dimension)}</strong>
-                  <p>{dimension.why}</p>
-                  {evidenceOf(dimension) && <small><em>Evidence</em> {evidenceOf(dimension)}</small>}
-                </li>
-              ))}
-            </Column>
-
-            <Column
-              icon={<ShieldAlert size={15} aria-hidden="true" />}
-              tone="crit"
-              title="Risks"
-              count={openRisks.length}
-              empty="No open risk has been detected or registered against this organization's records."
-            >
-              {openRisks.map((risk) => (
-                <li key={risk.id}>
-                  <strong>{risk.title}</strong>
-                  <p>{risk.detail}</p>
-                  {risk.recommendedAction && (
-                    <small><em>Recommended action</em> {risk.recommendedAction}</small>
-                  )}
-                  <Evidence items={risk.evidence} />
-                  <span className="orgi__owner">
-                    {risk.owner
-                      ? `Owner: ${risk.owner}`
-                      : risk.registered
-                        ? 'Registered, no owner assigned'
-                        : 'Detected on read, not yet registered to an owner'}
-                  </span>
-                </li>
-              ))}
-            </Column>
-
-            <Column
-              icon={<Sparkles size={15} aria-hidden="true" />}
-              tone="state"
-              title="Opportunities"
-              count={opportunities.length}
-              empty="Every improvement the engine can propose is already listed as a recommended action below."
-            >
-              {opportunities.map((rec) => (
-                <li key={rec.id}>
-                  <strong>{rec.recommendation}</strong>
-                  <p>{rec.why}</p>
-                  <small><em>Potential benefit</em> {benefitStatement(rec)}</small>
-                </li>
-              ))}
-            </Column>
-          </div>
-
-          {/* ── Band 4 · recommended actions ──────────────────────────────── */}
+          {/* 2. What to do, in the engine's own rank order. */}
           {actions.length > 0 && (
             <div className="orgi__band">
               <div className="orgi__band-head">
-                <span className="orgi__label">Recommended actions</span>
+                <h3 className="orgi__title">What to do now</h3>
                 <button type="button" className="orgi__more" onClick={() => onNavigate('deliberation')}>
                   Open deliberation <ArrowUpRight size={14} aria-hidden="true" />
                 </button>
@@ -359,25 +288,148 @@ export default function OrganizationIntelligenceSection({ tenantId, onNavigate }
                     <span className="orgi__rank" aria-hidden="true">{index + 1}</span>
                     <div className="orgi__action-body">
                       <div className="orgi__action-head">
-                        <h3>{rec.recommendation}</h3>
+                        <h4>{rec.recommendation}</h4>
                         <span className="orgi__chip" data-tone={priorityTone(rec.priority)}>
                           {sentence(rec.priority)} priority
                         </span>
                       </div>
-                      {rec.finding && <p className="orgi__note"><em>What was observed</em> {rec.finding}</p>}
-                      <p className="orgi__note"><em>Why</em> {rec.why}</p>
-                      <p className="orgi__note"><em>Next step</em> {rec.nextAction}</p>
-                      <div className="orgi__action-meta">
-                        <span className="orgi__area">{humanize(rec.area)}</span>
-                        <span className="orgi__area">{benefitStatement(rec)}</span>
+                      {rec.finding && <p>{rec.finding}</p>}
+                      <details className="orgi__why">
+                        <summary>Why, and when is it done?</summary>
+                        <p className="orgi__note"><em>Why</em> {rec.why}</p>
+                        <p className="orgi__note"><em>Done when</em> {rec.nextAction}</p>
+                        <p className="orgi__note"><em>Area</em> {humanize(rec.area)}</p>
+                        <p className="orgi__note"><em>Benefit</em> {benefitStatement(rec)}</p>
                         <Evidence items={rec.evidence} />
-                      </div>
+                      </details>
                     </div>
                   </li>
                 ))}
               </ol>
             </div>
           )}
+
+          {/* 3. The key numbers. */}
+          {numbers.length > 0 && (
+            <dl className="orgi__numbers">
+              {numbers.map((n) => (
+                <div key={n.label} data-tone={n.value > 0 ? n.tone : 'good'}>
+                  <dt>{n.label}</dt>
+                  <dd>{n.value.toLocaleString()}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {/* 4. Each stage of the loop, scored by the server. */}
+          {dimensions.length > 0 && (
+            <div className="orgi__band orgi__panel">
+              <h3 className="orgi__title">Where it is strong and where it is weak</h3>
+              <ul className="orgi__stages" aria-label="Score by stage">
+                {dimensions.map((d) => {
+                  const pct = d.score === null ? null : Math.round(d.score * 100);
+                  const checks = asArray<{ value: number | null }>(d.factors);
+                  const counted = checks.filter((f) => f.value !== null).length;
+                  return (
+                    <li key={d.key} title={d.why}>
+                      <span>
+                        {sentence(d.label)}
+                        {/* A score resting on part of its checks says so beside its name. */}
+                        {pct !== null && counted < checks.length && (
+                          <small>Only {counted} of {checks.length} checks measured</small>
+                        )}
+                      </span>
+                      <span className="orgi__track" aria-hidden="true">
+                        {pct !== null && <span style={{ width: `${pct}%` }} data-tone={healthTone(pct)} />}
+                      </span>
+                      <b>{pct === null ? 'Not measured' : `${pct}%`}</b>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {/* 5. Everything behind the reading, closed until asked for. */}
+          {findings.length > 0 && (
+            <Fold title="Key findings" hint={`${findings.length} most severe`}>
+              <div className="orgi__findings" role="list" aria-label="Key findings">
+                {findings.map((gap) => (
+                  <article key={gap.id} role="listitem" className="orgi__finding">
+                    <header>
+                      <span className="orgi__chip" data-tone={bandTone(gap.band)}>{sentence(gap.band)}</span>
+                      <span className="orgi__area">{humanize(gap.area)}</span>
+                    </header>
+                    <h4>{gap.title}</h4>
+                    <p className="orgi__note"><em>Why it matters</em> {gap.whyItMatters}</p>
+                    <Evidence items={gap.evidence} />
+                  </article>
+                ))}
+              </div>
+            </Fold>
+          )}
+
+          <Fold title="Strengths, risks and opportunities" hint={`${strengths.length} · ${openRisks.length} · ${opportunities.length}`}>
+            <div className="orgi__three">
+              <Column
+                icon={<CheckCircle2 size={15} aria-hidden="true" />}
+                tone="good"
+                title="Strengths"
+                count={strengths.length}
+                empty="No dimension of this organization scores highly enough yet to be reported as a strength."
+              >
+                {strengths.map((dimension) => (
+                  <li key={dimension.key}>
+                    <strong>{strengthHeadline(dimension)}</strong>
+                    <p>{dimension.why}</p>
+                    {evidenceOf(dimension) && <small><em>Evidence</em> {evidenceOf(dimension)}</small>}
+                  </li>
+                ))}
+              </Column>
+
+              <Column
+                icon={<ShieldAlert size={15} aria-hidden="true" />}
+                tone="crit"
+                title="Risks"
+                count={openRisks.length}
+                empty="No open risk has been detected or registered against this organization's records."
+              >
+                {openRisks.map((risk) => (
+                  <li key={risk.id}>
+                    <strong>{risk.title}</strong>
+                    <p>{risk.detail}</p>
+                    {risk.recommendedAction && (
+                      <small><em>Recommended action</em> {risk.recommendedAction}</small>
+                    )}
+                    <Evidence items={risk.evidence} />
+                    <span className="orgi__owner">
+                      {risk.owner
+                        ? `Owner: ${risk.owner}`
+                        : risk.registered
+                          ? 'Registered, no owner assigned'
+                          : 'Detected on read, not yet registered to an owner'}
+                    </span>
+                  </li>
+                ))}
+              </Column>
+
+              <Column
+                icon={<Sparkles size={15} aria-hidden="true" />}
+                tone="state"
+                title="Opportunities"
+                count={opportunities.length}
+                empty="Every improvement the engine can propose is already listed as a recommended action above."
+              >
+                {opportunities.map((rec) => (
+                  <li key={rec.id}>
+                    <strong>{rec.recommendation}</strong>
+                    <p>{rec.why}</p>
+                    <small><em>Potential benefit</em> {benefitStatement(rec)}</small>
+                  </li>
+                ))}
+              </Column>
+            </div>
+          </Fold>
 
           <p className="orgi__foot">
             <Lightbulb size={13} aria-hidden="true" />
@@ -391,6 +443,15 @@ export default function OrganizationIntelligenceSection({ tenantId, onNavigate }
 }
 
 /* ─────────────────────────── pieces ─────────────────────────── */
+
+function Fold({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <details className="orgi__fold">
+      <summary><span>{title}</span><small>{hint}</small></summary>
+      <div className="orgi__fold-body">{children}</div>
+    </details>
+  );
+}
 
 function Column({
   icon, title, tone, empty, count, children,

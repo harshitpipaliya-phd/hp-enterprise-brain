@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { PageHeader, HeaderActions, HeaderOverflowMenu, HeaderStamp } from '../src/ui/pageHeader';
 
 /**
@@ -52,29 +52,28 @@ describe('PageHeader', () => {
     expect(container.querySelector('.u-ph__meta li')?.getAttribute('title')).toBe(address);
   });
 
-  it('marks the final breadcrumb as the current page and does not make it a link', () => {
-    const toOrg = vi.fn();
+  it('does not repeat the shell path on a list screen', () => {
     render(
       <PageHeader
         title="Departments"
-        breadcrumbs={[{ label: 'Fiber Valley', onClick: toOrg }, { label: 'Departments' }]}
+        breadcrumbs={[{ label: 'Fiber Valley', onClick: vi.fn() }, { label: 'Departments' }]}
       />,
     );
 
-    const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(within(nav).getByText('Departments').getAttribute('aria-current')).toBe('page');
-    expect(within(nav).queryByRole('button', { name: 'Departments' })).toBeNull();
-
-    fireEvent.click(within(nav).getByRole('button', { name: 'Fiber Valley' }));
-    expect(toOrg).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fiber Valley' })).toBeNull();
   });
 
-  it('labels the back control with its destination alone', () => {
-    const onBack = vi.fn();
-    render(<PageHeader title="Aanya Sharma" back={{ label: 'Back to People', onClick: onBack }} />);
+  it('draws no back control of its own, whatever a screen passes', () => {
+    render(
+      <PageHeader
+        title="Aanya Sharma"
+        back={{ label: 'Back to People', onClick: vi.fn() }}
+        breadcrumbs={[{ label: 'Fiber Valley' }, { label: 'People', onClick: vi.fn() }, { label: 'Aanya Sharma' }]}
+      />,
+    );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to People' }));
-    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('renders the status beside the title without relying on colour alone', () => {

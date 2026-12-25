@@ -14,7 +14,7 @@ interface Props {
 
 const KASBA_FIELDS = ['knowledge', 'ability', 'skill', 'behaviour', 'attitude'] as const;
 
-export default function CapabilityDetails({ capability, onEdit, onArchive, onAssign, onVersions, onBack }: Props) {
+export default function CapabilityDetails({ capability, onEdit, onArchive, onAssign, onVersions }: Props) {
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [auditLoading, setAuditLoading] = useState(true);
   const [auditError, setAuditError] = useState<string | null>(null);
@@ -48,7 +48,6 @@ export default function CapabilityDetails({ capability, onEdit, onArchive, onAss
 
   return (
     <div>
-      <button onClick={onBack}>← Back</button>
       <h2>{capability.name} ({capability.capabilityCode})</h2>
       <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '8px 16px' }}>
         {fields.map(([label, value]) => (

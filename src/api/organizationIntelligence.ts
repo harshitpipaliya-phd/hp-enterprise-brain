@@ -530,7 +530,26 @@ const base = (tenantId: string) => `/organization-intelligence/${encodeURICompon
  */
 const query = (fresh?: boolean) => (fresh ? '?fresh=1' : '');
 
+/** One thing that needs attention, already worded by the server. */
+export interface Story {
+  id: string;
+  title: string;
+  level: 'high' | 'medium' | 'low';
+  status: string;
+  /** Built from demonstration rows, and labelled so on screen. */
+  sample: boolean;
+  story: string;
+  reason: string;
+  /** True when somebody recorded the reason; false when it is a thing to check. */
+  reasonRecorded: boolean;
+  action: string;
+  facts: { label: string; value: string }[];
+  view: 'signals' | 'people' | 'departments' | 'deliberation';
+}
+
 export const organizationIntelligenceApi = {
+  getStories: (tenantId: string): Promise<{ stories: Story[] }> => request(`${base(tenantId)}/stories`),
+
   /**
    * POST /organization-intelligence/{tenant}/interpretation — the only call that can spend a
    * model request on the executive interpretation. Every read above serves the cached one or

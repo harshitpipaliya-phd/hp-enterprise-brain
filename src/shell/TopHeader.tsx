@@ -37,9 +37,16 @@ export function TopHeader({
   view, orgName, userName, userRole, showMenuButton, menuButtonRef,
   onOpenDrawer, onNavigate, onLogout, onOpenCommandPalette, onOpenAiConsole, notificationSlot,
 }: TopHeaderProps) {
-  const { navViews, platformServices, breadcrumbsFor } = useNavigationData();
+  const { tree, navViews, platformServices, breadcrumbsFor } = useNavigationData();
   const crumbs = breadcrumbsFor(view, orgName);
   const canOpenAssistant = navViews.includes('aiassistant');
+
+  /* Every step of the path goes somewhere: a section opens its first screen this
+     role may see, and the current screen's own name reopens it from the start. */
+  const target = (crumb: { label: string; view?: View }, last: boolean): View | undefined =>
+    crumb.view ?? (last
+      ? view
+      : tree.find((s) => s.label === crumb.label)?.children?.[0]?.route as View | undefined);
 
   return (
     <header className="s-header">
@@ -61,19 +68,20 @@ export function TopHeader({
           <ol>
             {crumbs.map((c, i) => {
               const last = i === crumbs.length - 1;
+              const to = target(c, last);
               return (
                 <li key={`${c.label}-${i}`}>
                   {i > 0 && <ChevronRight className="s-crumb-sep" aria-hidden="true" />}
-                  {last ? (
-                    <span className="s-crumb-current" aria-current="page">{c.label}</span>
-                  ) : c.view ? (
-                    <button type="button" className="s-crumb-link" onClick={() => onNavigate(c.view!)}>
+                  {to ? (
+                    <button
+                      type="button"
+                      className={last ? 'u-crumb-reset s-crumb-current' : 's-crumb-link'}
+                      aria-current={last ? 'page' : undefined}
+                      onClick={() => onNavigate(to)}
+                    >
                       {c.label}
                     </button>
                   ) : (
-                    // Section headings and the organization name are context,
-                    // not destinations. Rendering them as buttons would put
-                    // stops in the tab order that do nothing when activated.
                     <span className="s-crumb-static">{c.label}</span>
                   )}
                 </li>
@@ -84,6 +92,8 @@ export function TopHeader({
       </div>
 
       <div className="s-header-right">
+        {/* The open screen puts its own view buttons here. */}
+        <div id="s-header-module" />
         <button type="button" className="s-search-btn" onClick={onOpenCommandPalette}>
           <Search size={16} aria-hidden="true" />
           <span className="s-search-label">Jump to…</span>

@@ -93,7 +93,7 @@ export function breadcrumbsFor(view: View, viewMeta: Record<string, ViewMeta>, o
 
   const trail: CrumbSpec[] = [{ label: 'Home', view: 'home' }];
 
-  if (orgName && meta.requiresOrg) trail.push({ label: orgName });
+  if (orgName && meta.requiresOrg) trail.push({ label: orgName, view: 'home' });
 
   trail.push({ label: meta.section });
 
@@ -113,6 +113,8 @@ export interface NavigationData {
   tree: NavigationItem[];
   /** Every sidebar-reachable view for the current role, in menu order. */
   navViews: View[];
+  /** Every view the server grants this role, including ones this app keeps off the menu. */
+  allViews: View[];
   /** label/section/icon/requiresOrg for every view this session may need a breadcrumb for, menu item or not. */
   viewMeta: Record<string, ViewMeta>;
   /** The Platform Services section's children, in menu order — the account menu's tile grid draws from this. */
@@ -120,13 +122,28 @@ export interface NavigationData {
   breadcrumbsFor(view: View, orgName?: string): CrumbSpec[];
 }
 
-export function deriveFromTree(tree: NavigationItem[]): Pick<NavigationData, 'viewMeta' | 'navViews' | 'platformServices'> {
+/*
+  Menu choices made in this app on top of the stored menu. The rows stay in the
+  database as they are: a screen listed here keeps its breadcrumb and still opens,
+  it is only left out of the sidebar and the command palette.
+*/
+const OFF_MENU_SECTIONS = ['Automation'];
+const OFF_MENU_VIEWS = ['coverage'];
+const RELABEL: Record<string, string> = { 'School Capabilities': 'Capabilities' };
+
+export function deriveFromTree(stored: NavigationItem[]): Pick<NavigationData, 'tree' | 'viewMeta' | 'navViews' | 'allViews' | 'platformServices'> {
   const viewMeta: Record<string, ViewMeta> = { ...HIDDEN_VIEW_META };
   const navViews: View[] = [];
+  const allViews: View[] = [];
+  const tree: NavigationItem[] = [];
   let platformServices: View[] = [];
 
-  for (const section of tree) {
-    const children = section.children ?? [];
+  for (const section of stored) {
+    const children = (section.children ?? []).map((c) => ({ ...c, label: RELABEL[c.label] ?? c.label }));
+    const shown = OFF_MENU_SECTIONS.includes(section.label)
+      ? []
+      : children.filter((c) => !OFF_MENU_VIEWS.includes(c.route as string));
+    tree.push({ ...section, children: shown });
 
     for (const item of children) {
       const view = item.route as View;
@@ -139,7 +156,8 @@ export function deriveFromTree(tree: NavigationItem[]): Pick<NavigationData, 'vi
         requiresOrg: item.requires_org ?? true,
         description: item.description,
       };
-      navViews.push(view);
+      allViews.push(view);
+      if (shown.some((c) => c.route === view)) navViews.push(view);
     }
 
     if (section.label === 'Platform Services') {
@@ -147,13 +165,14 @@ export function deriveFromTree(tree: NavigationItem[]): Pick<NavigationData, 'vi
     }
   }
 
-  return { viewMeta, navViews, platformServices };
+  return { tree, viewMeta, navViews, allViews, platformServices };
 }
 
 const EMPTY_DATA: NavigationData = {
   loading: true,
   tree: [],
   navViews: [],
+  allViews: [],
   viewMeta: HIDDEN_VIEW_META,
   platformServices: [],
   breadcrumbsFor: (view, orgName) => breadcrumbsFor(view, HIDDEN_VIEW_META, orgName),
@@ -202,11 +221,13 @@ export function useNavigationFetch(tenantId: string | null, roleKey: string | nu
   }, [tenantId, roleKey]);
 
   return React.useMemo(() => {
-    const { viewMeta, navViews, platformServices } = deriveFromTree(tree);
+    const derived = deriveFromTree(tree);
+    const { viewMeta, navViews, allViews, platformServices } = derived;
     return {
       loading,
-      tree,
+      tree: derived.tree,
       navViews,
+      allViews,
       viewMeta,
       platformServices,
       breadcrumbsFor: (view: View, orgName?: string) => breadcrumbsFor(view, viewMeta, orgName),

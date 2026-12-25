@@ -27,7 +27,7 @@ interface Props {
 
 type Tab = 'details' | 'structure' | 'quality' | 'audit';
 
-export default function OrganizationDetails({ organization, onEdit, onArchive, onBack, onViewDepartments, onViewPeople, onViewCapabilities, onViewSignals, onViewWorkspace, onViewAnalytics, onViewExecutive, onViewGraph, onViewAgents, onViewEvidence, onViewCopilot, onViewDecisionIntel, onViewTasks, onViewDeliberation }: Props) {
+export default function OrganizationDetails({ organization, onEdit, onArchive, onViewDepartments, onViewPeople, onViewCapabilities, onViewSignals, onViewWorkspace, onViewAnalytics, onViewExecutive, onViewGraph, onViewAgents, onViewEvidence, onViewCopilot, onViewDecisionIntel, onViewTasks, onViewDeliberation }: Props) {
   const [tab, setTab] = useState<Tab>('details');
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [auditLoading, setAuditLoading] = useState(true);
@@ -153,7 +153,6 @@ export default function OrganizationDetails({ organization, onEdit, onArchive, o
 
   return (
     <div className="org-details">
-      <button onClick={onBack}>← Back</button>
       <h2>{organization.name}</h2>
 
       <nav className="org-details__tabs" aria-label="Organization details sections">

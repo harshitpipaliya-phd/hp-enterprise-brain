@@ -21,9 +21,8 @@ describe('module AI Stack frame', () => {
   it.each(['admin', 'tenant_admin'])('offers the toggle to %s on a module that has an AI Stack', async (role) => {
     render(<ModuleAiStackFrame view="signals" userRole={role}>{screenContent}</ModuleAiStackFrame>);
 
-    const moduleButton = screen.getByRole('button', { name: 'Signals' });
     const stackButton = screen.getByRole('button', { name: /AI Stack/ });
-    expect(moduleButton.getAttribute('aria-pressed')).toBe('true');
+    expect(stackButton.getAttribute('aria-pressed')).toBe('false');
 
     fireEvent.click(stackButton);
     expect(await screen.findByText('AI Stack panel for signals')).toBeTruthy();
@@ -38,7 +37,7 @@ describe('module AI Stack frame', () => {
     const content = screen.getByText('Module screen content');
     expect(content.closest('[hidden]')).not.toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Signals' }));
+    fireEvent.click(screen.getByRole('button', { name: /AI Stack/ }));
     expect(screen.getByText('Module screen content').closest('[hidden]')).toBeNull();
     expect(screen.queryByText('AI Stack panel for signals')).toBeNull();
   });

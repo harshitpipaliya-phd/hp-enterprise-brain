@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import {
+import { ShieldCheck,
   AlertTriangle,
   ArrowRight,
   Boxes,
@@ -51,11 +51,12 @@ import {
   TrendChart,
 } from './OperationalIntelligencePanels';
 import OrganizationIntelligenceSection from './OrganizationIntelligenceSection';
+import StoryCards from './StoryCards';
 import { LoadingState, ErrorState } from '../shared/States';
 import type { Organization, View } from '../../App';
 import type { OrganizationField } from '../../api/organization';
 import { ExploreInGraphButton } from '../graph/ExploreInGraphButton';
-import { ViewModuleGraphButton } from '../graph/ViewModuleGraphButton';
+import { useNavigationData } from '../../shell/navigationData';
 import { HeaderActions, PageHeader } from '../../ui';
 import './CommandCenter.css';
 import { getAuthRole } from '../../utils/tenant';
@@ -91,8 +92,6 @@ interface CommandCenterProps {
   /**
   /** Open Graph Explorer centred on this organization. Optional: absent in tests. */
   onExploreInGraph?: (label: string, id: string) => void;
-  /** Phase 4 Decentralized Knowledge Graph — open Graph Explorer scoped to this module's own data. */
-  onExploreModuleInGraph?: () => void;
   /** Jump straight into one department's own intelligence screen, from its
    *  row in the Departments overview card below. Optional: absent in tests. */
   onOpenDepartment?: (departmentId: string) => void;
@@ -251,7 +250,7 @@ const LOOP_STAGE_VIEWS: Record<string, View> = {
   learnings: 'mentalmodels',
 };
 
-export default function CommandCenter({ tenantId, organizationName, organization, onNavigate, onUpdated, onArchive, onExploreInGraph, onExploreModuleInGraph, onOpenDepartment }: CommandCenterProps) {
+export default function CommandCenter({ tenantId, organizationName, organization, onNavigate, onUpdated, onArchive, onExploreInGraph, onOpenDepartment }: CommandCenterProps) {
   const [homeMetrics, setHomeMetrics] = useState<HomeMetrics | null>(null);
   const [capabilityCount, setCapabilityCount] = useState<number | null>(null);
   const [dataSources, setDataSources] = useState<any[]>([]);
@@ -271,6 +270,7 @@ export default function CommandCenter({ tenantId, organizationName, organization
   const [structure, setStructure] = useState<any>(null);
 
   const [recordPanel, setRecordPanel] = useState<RecordPanel>('structure');
+  const { allViews } = useNavigationData();
   const [logoBroken, setLogoBroken] = useState(false);
   const [recordData, setRecordData] = useState<any>(null);
   const [recordLoading, setRecordLoading] = useState(false);
@@ -570,7 +570,12 @@ export default function CommandCenter({ tenantId, organizationName, organization
               onExplore={onExploreInGraph}
               className="u-btn u-btn-secondary"
             />
-            <ViewModuleGraphButton onExplore={onExploreModuleInGraph} className="u-btn u-btn-secondary" />
+            {/* Only for roles that may open it; the server refuses the rest. */}
+            {allViews.includes('coverage') && (
+              <button type="button" className="u-btn u-btn-secondary" onClick={() => onNavigate('coverage')}>
+                <ShieldCheck size={15} aria-hidden="true" /> Data Coverage
+              </button>
+            )}
             <button type="button" className="u-btn u-btn-secondary cc-icon-btn" onClick={beginProfileEdit} disabled={!organization} aria-label="Edit" title="Edit organization">
               <Pencil size={15} aria-hidden="true" />
             </button>
@@ -595,6 +600,12 @@ export default function CommandCenter({ tenantId, organizationName, organization
           )}
         </div>
       </div>
+
+      {/* The reading comes first; the counts and records below are what it rests on.
+          It loads on its own, so a slow intelligence read never blocks them. */}
+      <StoryCards tenantId={tenantId} onNavigate={onNavigate} />
+
+      <OrganizationIntelligenceSection tenantId={tenantId} onNavigate={onNavigate} />
 
       <section className="cc-kpi-grid" aria-label="What this organization contains">
         <OverviewKpi
@@ -999,32 +1010,6 @@ export default function CommandCenter({ tenantId, organizationName, organization
         </section>
       )}
 
-      {/*
-        ─────────────────────────────────────────────────────────────────────
-        ORGANIZATION INTELLIGENCE — the reading, between the counts and the
-        aggregates that support it.
-
-        WHAT THIS REPLACED. The middle of this screen was the gap between the
-        loop strip and the record panels: on an organization whose operational
-        aggregate is thin, a reader scrolled past several hundred pixels of
-        nothing to reach the attention queue. The counts above say what the
-        organization HOLDS and the panels below say where the numbers came
-        from; neither says what any of it MEANS, and that sentence is what an
-        executive opens this screen for.
-
-        ONE FULL-WIDTH SECTION, deliberately not a pair of side-by-side boxes:
-        health, narrative, findings, strengths/risks/opportunities and actions
-        are one argument read top to bottom, and splitting them into columns
-        that compete for the same eye is what made the earlier attempts read as
-        two half-empty widgets.
-
-        IT COMPUTES NOTHING. Every figure is read from the endpoints
-        IntelligenceEngine already publishes for the selected tenant, so this
-        band and the Analytics screens cannot disagree about the same
-        organization. It loads independently and shows its own state, so a slow
-        or failing intelligence read never blocks the counts above it.
-      */}
-      <OrganizationIntelligenceSection tenantId={tenantId} onNavigate={onNavigate} />
 
       {/*
         ─────────────────────────────────────────────────────────────────────

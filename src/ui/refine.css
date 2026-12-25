@@ -852,3 +852,16 @@
 }
 .s-header-right .u-icon-btn { width: 36px; }
 .s-header .s-usermenu-trigger { width: 36px; }
+
+/* The AI Stack tabs wrap a screen in one extra div, which hid it from the
+   "screen root is full width" rule above and left those pages narrower. */
+.s-content-inner > .ais-host-module > * { min-width: 0; max-width: none; margin-inline: 0; padding-inline: 0; }
+
+/* Same rule for screen roots that sit inside the tab wrapper with an inline box. */
+.s-content-inner > .ais-host-module > :is(div, main, section, article)[style] {
+  max-width: none !important;
+  margin-inline: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  background: none !important;
+}

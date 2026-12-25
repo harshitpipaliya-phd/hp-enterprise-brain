@@ -8,7 +8,7 @@ interface Props {
   onBack: () => void;
 }
 
-export default function CapabilityVersionHistory({ capability, onBack }: Props) {
+export default function CapabilityVersionHistory({ capability }: Props) {
   const [versions, setVersions] = useState<Array<{ version: number; name: string; createdDate: string }>>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,7 +18,6 @@ export default function CapabilityVersionHistory({ capability, onBack }: Props) 
 
   return (
     <div>
-      <button onClick={onBack}>← Back</button>
       <h2>Version History — {capability.name}</h2>
       {error && <div style={{ color: 'red' }}>{error}</div>}
       <p>Current version: v{capability.version}</p>

@@ -8,6 +8,8 @@ import { caseApi } from '../../../api/case';
 import { VerdictHero } from './VerdictHero';
 import { SinceRefreshStrip } from './SinceRefreshStrip';
 import { StatTiles } from './StatTiles';
+import { ActionPlan, priorityTasks } from './ActionPlan';
+import { Highlights } from './Highlights';
 import { DepartmentStatePanel } from './DepartmentStatePanel';
 import { MeasureList } from './MeasureList';
 import { ActivityChart } from './ActivityChart';
@@ -18,9 +20,9 @@ import { SignalsPanel } from './SignalsPanel';
 import { FlowPanel } from './FlowPanel';
 import { BlindSpotsFold } from './BlindSpotsFold';
 import { ScoreExplainFold } from './ScoreExplainFold';
-import { RecommendationPanel } from './RecommendationPanel';
-import { PanelSkeleton, SectionHeading, Skeleton } from '../../intelligence/parts';
+import { Fold, PanelSkeleton, SectionHeading, Skeleton } from '../../intelligence/parts';
 import '../../intelligence/intelligence.css';
+import './departmentScreen.css';
 
 /**
  * THE DEPARTMENT INTELLIGENCE SCREEN.
@@ -82,6 +84,7 @@ export default function DepartmentIntelligenceScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [caseNote, setCaseNote] = useState<string | null>(null);
+  const [openingCase, setOpeningCase] = useState(false);
 
   // Guards a response from a request the user has already navigated past.
   const requestId = useRef(0);
@@ -129,6 +132,7 @@ export default function DepartmentIntelligenceScreen({
   useEffect(() => {
     setData(null);
     setPage(1);
+    setCaseNote(null);
     load(1);
     // Deliberately keyed on the unit alone: `load` closes over `data`, and
     // depending on it here would re-fetch on every response.
@@ -136,7 +140,8 @@ export default function DepartmentIntelligenceScreen({
   }, [tenantId, departmentId]);
 
   const openCase = async () => {
-    if (!data) return;
+    if (!data || openingCase) return;
+    setOpeningCase(true);
 
     const signalId = data.signals.find((s) => s.open)?.id ?? null;
 
@@ -165,6 +170,8 @@ export default function DepartmentIntelligenceScreen({
           ? `The case could not be opened: ${e.message}`
           : 'The case could not be opened.',
       );
+    } finally {
+      setOpeningCase(false);
     }
   };
 
@@ -221,8 +228,10 @@ export default function DepartmentIntelligenceScreen({
 
   const fix = (route: string) => onNavigate?.(route);
 
+  const openSignals = data.signals.filter((signal) => signal.open).length;
+
   return (
-    <div className="dv">
+    <div className="dv dv-screen">
       {/*
         THE ORGANIZATION BAND IS GONE, ITS CONTROLS ARE NOT.
 
@@ -285,71 +294,85 @@ export default function DepartmentIntelligenceScreen({
 
       <VerdictHero department={data.department} health={data.health} confidence={data.confidence} />
 
-      <SinceRefreshStrip sinceRefresh={data.sinceRefresh} />
-
-      <StatTiles tiles={data.tiles} />
-
-      <SectionHeading
-        title="Department state"
-        sub="what is done and what needs doing — read from the imported records"
+      <SectionHeading title="What to do now" sub="most important first" />
+      <ActionPlan
+        recommendation={data.recommendation}
+        tasks={priorityTasks(data.recommendation, data.state.tasks)}
+        onOpenCase={openCase}
+        opening={openingCase}
       />
-      <div className="dv-cols dv-cols--wide">
-        <DepartmentStatePanel state={data.state} />
-        <div className="dv-stack">
-          <MeasureList title="Performance" measures={data.performance} />
-          <MeasureList title="Workload" measures={data.workload} />
-        </div>
-      </div>
-
-      <SectionHeading title="Activity over time" sub="work arriving against work finishing" />
-      <ActivityChart activity={data.activity} onFix={() => fix('ingestion')} />
-
-      <SectionHeading title="People in this department" />
-      <PeopleRoster
-        people={data.people}
-        loading={paging}
-        onPage={(next) => {
-          setPage(next);
-          load(next);
-        }}
-        onOpenPerson={onOpenPerson}
-      />
-
-      <SectionHeading title="Standing and capability" />
-      <div className="dv-cols">
-        <ContributionPanel contribution={data.contribution} />
-        <CapabilityPanel capabilities={data.capabilities} onFix={() => fix('capabilities')} />
-      </div>
-
-      <SectionHeading title="Signals and flow" />
-      <div className="dv-cols">
-        <SignalsPanel signals={data.signals} onOpenSignals={() => fix('signals')} />
-        <FlowPanel flow={data.flow} onFix={() => fix(data.flow.fixRoute)} />
-      </div>
-
-      <BlindSpotsFold blindSpots={data.blindSpots} onFix={fix} />
-
-      <ScoreExplainFold scoreExplain={data.scoreExplain} />
-
-      <RecommendationPanel recommendation={data.recommendation} onOpenCase={openCase} />
-
       {caseNote && (
         <p className="dv-why" role="status">
           {caseNote}
         </p>
       )}
 
+      <SectionHeading title="Key numbers" />
+      <StatTiles tiles={data.tiles} />
+
+      <SectionHeading title="In short" />
+      <Highlights state={data.state} />
+
+      <SectionHeading title="Is the work keeping up?" sub="work arriving against work finishing" />
+      <ActivityChart activity={data.activity} onFix={() => fix('ingestion')} />
+      <SinceRefreshStrip sinceRefresh={data.sinceRefresh} />
+
+      <SectionHeading title="More detail" sub="open only what you need" />
+      <div className="dv-folds">
+        <Fold title="Performance and workload">
+          <div className="dv-cols">
+            <MeasureList title="Performance" measures={data.performance} />
+            <MeasureList title="Workload" measures={data.workload} />
+          </div>
+        </Fold>
+
+        <Fold title="All tasks" badge={`${data.state.tasks.length}`}>
+          <DepartmentStatePanel state={data.state} />
+        </Fold>
+
+        <Fold title="People" badge={data.people.total.toLocaleString()}>
+          <PeopleRoster
+            people={data.people}
+            loading={paging}
+            onPage={(next) => {
+              setPage(next);
+              load(next);
+            }}
+            onOpenPerson={onOpenPerson}
+          />
+        </Fold>
+
+        <Fold title="Standing and capability">
+          <div className="dv-cols">
+            <ContributionPanel contribution={data.contribution} />
+            <CapabilityPanel capabilities={data.capabilities} onFix={() => fix('capabilities')} />
+          </div>
+        </Fold>
+
+        <Fold title="Signals and flow" badge={`${openSignals} open`}>
+          <div className="dv-cols">
+            <SignalsPanel signals={data.signals} onOpenSignals={() => fix('signals')} />
+            <FlowPanel flow={data.flow} onFix={() => fix(data.flow.fixRoute)} />
+          </div>
+        </Fold>
+
+        <BlindSpotsFold blindSpots={data.blindSpots} onFix={fix} />
+
+        <ScoreExplainFold scoreExplain={data.scoreExplain} />
+      </div>
+
       {data.sources.length > 0 && (
-        <p className="dv-src">
-          Every figure above is read from:{' '}
-          {data.sources
-            .map((source) =>
-              source.files.length > 0
-                ? `${source.label} (${source.files.join(', ')})`
-                : source.label,
-            )
-            .join(' · ')}
-        </p>
+        <details className="dv-more">
+          <summary>Where these numbers come from ({data.sources.length} sources)</summary>
+          <ul className="dv-sources">
+            {data.sources.map((source) => (
+              <li key={source.label}>
+                <b>{source.label}</b>
+                {source.files.length > 0 && <span> — {source.files.join(', ')}</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   );

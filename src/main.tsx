@@ -27,6 +27,8 @@ import './ui/refine.css';
 // that has to win inside its own box. Nothing in it is !important — it simply
 // comes after.
 import './ui/pageHeader.css';
+// Elevation only, over everything above.
+import './ui/theme3d.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,7 +1,9 @@
 import React from 'react';
 import { GitBranch, Sparkles } from 'lucide-react';
 
-import { Spinner } from '../../ui';
+import { createPortal } from 'react-dom';
+
+import { PageHeader, Spinner } from '../../ui';
 import { canUseAiStack } from './adapters/use-permission';
 import { AI_STACK_GRAPH_VIEWS, AI_STACK_VIEWS } from './moduleViews';
 import './aiStack.css';
@@ -51,42 +53,52 @@ export function ModuleAiStackFrame({
   const entry = AI_STACK_VIEWS[view];
   const graphEntry = AI_STACK_GRAPH_VIEWS[view];
   const [open, setOpen] = React.useState<OpenPane>('module');
+  // The shell's top bar offers a place for these buttons. Without a shell they stay here.
+  const [topBar, setTopBar] = React.useState<HTMLElement | null>(null);
+  React.useLayoutEffect(() => { setTopBar(document.getElementById('s-header-module')); }, []);
 
   if (!entry || !canUseAiStack(userRole)) return <>{children}</>;
 
-  return (
-    <>
-      <div className="ais-toggle-bar">
-        <div className="ais-toggle" role="group" aria-label={`${entry.label} view`}>
-          <button type="button" className="ais-toggle-btn" aria-pressed={open === 'module'} onClick={() => setOpen('module')}>
-            {entry.label}
-          </button>
-          <button type="button" className="ais-toggle-btn" aria-pressed={open === 'aiStack'} onClick={() => setOpen('aiStack')}>
-            <Sparkles size={14} aria-hidden="true" />
-            AI Stack
-          </button>
-          {graphEntry && tenantId && (
-            <button type="button" className="ais-toggle-btn" aria-pressed={open === 'graph'} onClick={() => setOpen('graph')}>
-              <GitBranch size={14} aria-hidden="true" />
-              {graphEntry.label}
-            </button>
-          )}
-        </div>
-      </div>
+  /* Pressing the open one again returns to the screen itself. */
+  const toggle = (pane: OpenPane) => setOpen((current) => (current === pane ? 'module' : pane));
+  const buttons = (
+    <div className="ais-top" role="group" aria-label={`${entry.label} view`}>
+      <button type="button" className="ais-top-btn" aria-label="AI Stack" title="AI Stack" aria-pressed={open === 'aiStack'} onClick={() => toggle('aiStack')}>
+        <Sparkles size={14} aria-hidden="true" />
+        <span>AI Stack</span>
+      </button>
+      {graphEntry && tenantId && (
+        <button type="button" className="ais-top-btn" aria-label={graphEntry.label} title={graphEntry.label} aria-pressed={open === 'graph'} onClick={() => toggle('graph')}>
+          <GitBranch size={14} aria-hidden="true" />
+          <span>Graph</span>
+        </button>
+      )}
+    </div>
+  );
 
-      <div hidden={open !== 'module'}>{children}</div>
+  return (
+    <div>
+      {topBar ? createPortal(buttons, topBar) : buttons}
+
+      <div className="ais-host-module" data-pane hidden={open !== 'module'}>{children}</div>
 
       {open === 'aiStack' && (
-        <React.Suspense fallback={<Spinner label={`Loading the ${entry.label} AI Stack`} />}>
-          <ModuleAiStackPanel moduleKey={entry.key} />
-        </React.Suspense>
+        <div data-pane>
+          <PageHeader title={`${entry.label} AI Stack`} description="The AI settings this module works with." />
+          <React.Suspense fallback={<Spinner label={`Loading the ${entry.label} AI Stack`} />}>
+            <ModuleAiStackPanel moduleKey={entry.key} />
+          </React.Suspense>
+        </div>
       )}
 
       {open === 'graph' && graphEntry && tenantId && (
-        <React.Suspense fallback={<Spinner label={`Loading the ${graphEntry.label}`} />}>
-          <ModuleGraphPanel tenantId={tenantId} view={view} />
-        </React.Suspense>
+        <div data-pane>
+          <PageHeader title={graphEntry.label} description="How this module's records connect to each other." />
+          <React.Suspense fallback={<Spinner label={`Loading the ${graphEntry.label}`} />}>
+            <ModuleGraphPanel tenantId={tenantId} view={view} />
+          </React.Suspense>
+        </div>
       )}
-    </>
+    </div>
   );
 }

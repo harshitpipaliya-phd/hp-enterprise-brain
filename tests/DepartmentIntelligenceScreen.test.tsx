@@ -97,7 +97,10 @@ describe('the department intelligence screen, on live Fiber Valley data', () => 
     expect(await screen.findByRole('heading', { level: 1, name: 'CST - FVCPL' })).toBeInTheDocument();
     expect(screen.getByText(page1.health.label)).toBeInTheDocument();
     expect(screen.getByText(String(page1.health.score))).toBeInTheDocument();
-    expect(screen.getByText(page1.health.reason)).toBeInTheDocument();
+    // Every sentence of the reason is on screen, one per line.
+    expect(document.querySelector('.dv-verdict__why')!.textContent).toBe(
+      page1.health.reason.split(/(?<=\.)\s+/).join(''),
+    );
 
     // Confidence is a SEPARATE figure, labelled as such — never folded into the
     // verdict. Both are announced with their real values to assistive tech.
@@ -176,12 +179,12 @@ describe('the department intelligence screen, on live Fiber Valley data', () => 
   /**
    * A PANEL NOBODY CAN CHECK IS A PANEL NOBODY SHOULD TRUST.
    */
-  it('shows a score table that adds up, open by default', async () => {
+  it('shows a score table that adds up, closed until asked for', async () => {
     mount();
     await screen.findByRole('heading', { level: 1, name: 'CST - FVCPL' });
 
     const fold = screen.getByText(/How this score is calculated/).closest('details')!;
-    expect(fold.open).toBe(true);
+    expect(fold.open).toBe(false);
 
     const explain = page1.scoreExplain;
     const sum = explain.components.reduce((total, c) => total + c.points, 0);
@@ -331,6 +334,18 @@ describe('the department intelligence screen, on live Fiber Valley data', () => 
 
     // A unit with nobody on it reports an empty roster as a fact about the unit.
     expect(screen.getAllByText(/Nobody is assigned to this unit/).length).toBeGreaterThan(0);
+  });
+
+  it('puts at most three actions under the verdict, recommendation first', async () => {
+    mount();
+    await screen.findByRole('heading', { level: 1, name: 'CST - FVCPL' });
+
+    const steps = document.querySelectorAll('.dv-step');
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps.length).toBeLessThanOrEqual(3);
+    expect(steps[0].querySelector('h3')!.textContent).toBe(page1.recommendation.title);
+    // Data gaps belong to "What we can't see yet", not to the action list.
+    steps.forEach((step) => expect(step.querySelector('h3')!.textContent).not.toMatch(/measurable$/));
   });
 
   it('renders without writing anything to the console', async () => {
