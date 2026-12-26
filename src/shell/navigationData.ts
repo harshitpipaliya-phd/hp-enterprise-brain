@@ -128,8 +128,8 @@ export interface NavigationData {
   database as they are: a screen listed here keeps its breadcrumb and still opens,
   it is only left out of the sidebar and the command palette.
 */
-const OFF_MENU_SECTIONS = ['Automation'];
-const OFF_MENU_VIEWS = ['coverage'];
+const OFF_MENU_SECTIONS = ['Automation', 'Platform Services'];
+const OFF_MENU_VIEWS = ['coverage', 'graphhealth', 'enrichmentreview', 'relationshipdiscovery', 'globalsearch', 'aiassistant'];
 const RELABEL: Record<string, string> = { 'School Capabilities': 'Capabilities' };
 
 export function deriveFromTree(stored: NavigationItem[]): Pick<NavigationData, 'tree' | 'viewMeta' | 'navViews' | 'allViews' | 'platformServices'> {

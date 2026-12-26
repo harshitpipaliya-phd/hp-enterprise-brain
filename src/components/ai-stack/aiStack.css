@@ -242,7 +242,9 @@
 .s-content-inner .ais-toggle .ais-toggle-btn { background: none; box-shadow: none; border-radius: 0; border-width: 0 0 2px; border-style: solid; transform: none; }
 
 /* The module's view buttons, in the shell's top bar. */
-.ais-top { display: flex; gap: var(--space-2); margin-right: var(--space-2); }
+#s-header-module { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2); }
+#s-header-module:empty { display: none; }
+.ais-top { display: flex; flex-wrap: nowrap; gap: var(--space-2); }
 .s-shell button.ais-top-btn, button.ais-top-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
   min-width: 32px; height: 32px; padding: 0 var(--space-3); font-size: var(--fs-small); font-weight: 600; white-space: nowrap;
@@ -253,8 +255,8 @@
 .s-shell button.ais-top-btn[aria-pressed='true'], button.ais-top-btn[aria-pressed='true'] {
   color: var(--action-content); background: var(--action-primary); border-color: var(--action-primary);
 }
-@media (max-width: 900px) {
-  .ais-top { gap: var(--space-1); margin-right: 0; }
+@media (max-width: 1280px) {
+  #s-header-module, .ais-top { gap: var(--space-1); }
   .s-shell button.ais-top-btn, button.ais-top-btn { padding: 0; width: 32px; }
   .ais-top-btn span { display: none; }
 }

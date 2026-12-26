@@ -55,6 +55,7 @@ import { AppShell } from './shell/AppShell';
 import { NavigationDataContext, useNavigationFetch } from './shell/navigationData';
 import { ModuleAiStackFrame } from './components/ai-stack/ModuleAiStackFrame';
 import { ScreenInsight } from './ui/ScreenInsight';
+import { ScreenLibraryFrame } from './components/workspace/ScreenLibraryFrame';
 import { NotificationBell } from './components/NotificationBell';
 import { ToastProvider, useToast } from './components/Toast';
 import { api } from './api/organization';
@@ -1036,7 +1037,9 @@ function AuthenticatedApp() {
               <LazyView label="Execution Center" loader={EXECUTION_CENTER} props={{ tenantId: selected.tenantId }} />
             )}
             {view === 'knowledgelibrary' && selected && (
-              <LazyView label="Knowledge Library" loader={KNOWLEDGE_LIBRARY} props={{ tenantId: selected.tenantId, onNavigate: (v: string) => navigate(v as View, selected) }} />
+              <ScreenLibraryFrame key={`knowledge-${selected.tenantId}`} screen="knowledge" title="Knowledge Library" tenantId={selected.tenantId}>
+                <LazyView label="Knowledge Library" loader={KNOWLEDGE_LIBRARY} props={{ tenantId: selected.tenantId, onNavigate: (v: string) => navigate(v as View, selected) }} />
+              </ScreenLibraryFrame>
             )}
             {view === 'ingestion' && selected && (
               <LazyView
@@ -1049,13 +1052,17 @@ function AuthenticatedApp() {
               <LazyView label="Organization Coverage" loader={COVERAGE_OVERVIEW} props={{ tenantId: selected.tenantId, organizationName: selected.name }} />
             )}
             {view === 'memory' && selected && (
-              <LazyView label="Memory" loader={MEMORY_SCREEN} props={{ tenantId: selected.tenantId, onNavigate: (v: string) => navigate(v as View, selected), onExploreModuleInGraph: () => exploreModuleInGraph('memory') }} />
+              <ScreenLibraryFrame key={`memory-${selected.tenantId}`} screen="memory" title="Memory" tenantId={selected.tenantId}>
+                <LazyView label="Memory" loader={MEMORY_SCREEN} props={{ tenantId: selected.tenantId, onNavigate: (v: string) => navigate(v as View, selected), onExploreModuleInGraph: () => exploreModuleInGraph('memory') }} />
+              </ScreenLibraryFrame>
             )}
             {/* Now takes a tenant: the catalogue it renders is per-organization,
                 where before it rendered the same two hardcoded definitions for
                 everyone. */}
             {view === 'esolibrary' && selected && (
-              <LazyView label="ESO Library" loader={ESO_LIBRARY_SCREEN} props={{ tenantId: selected.tenantId, focusEsoId: esoFocus }} />
+              <ScreenLibraryFrame key={`eso-${selected.tenantId}`} screen="eso" title="ESO Library" tenantId={selected.tenantId} startOnRecords={Boolean(esoFocus)}>
+                <LazyView label="ESO Library" loader={ESO_LIBRARY_SCREEN} props={{ tenantId: selected.tenantId, focusEsoId: esoFocus }} />
+              </ScreenLibraryFrame>
             )}
             {/* All eight Platform Services share one screen; `service` picks the panel. */}
             {navigationData.platformServices.includes(view) && selected && (
@@ -1077,7 +1084,9 @@ function AuthenticatedApp() {
               />
             )}
             {view === 'kasbaexplorer' && selected && (
-              <LazyView label="KASBA" loader={KASBA_EXPLORER} props={{ tenantId: selected.tenantId, organizationName: selected.name }} />
+              <ScreenLibraryFrame key={`kasba-${selected.tenantId}`} screen="kasba" title="KASBA Explorer" tenantId={selected.tenantId}>
+                <LazyView label="KASBA" loader={KASBA_EXPLORER} props={{ tenantId: selected.tenantId, organizationName: selected.name }} />
+              </ScreenLibraryFrame>
             )}
             {view === 'archive' && selected && (
               <LazyView
