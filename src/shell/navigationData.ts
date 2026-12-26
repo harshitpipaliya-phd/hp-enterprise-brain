@@ -10,6 +10,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { View } from '../App';
 import { listNavigation } from '../api/navigation';
 import type { NavigationItem } from '../api/navigation';
+import { defaultNavTree } from './defaultNavigation';
 
 /**
  * The sidebar's menu/submenu content now lives in hpbrain_navigation_items,
@@ -221,7 +222,8 @@ export function useNavigationFetch(tenantId: string | null, roleKey: string | nu
   }, [tenantId, roleKey]);
 
   return React.useMemo(() => {
-    const derived = deriveFromTree(tree);
+    // No menu from the server (request failed or nothing stored): use the built-in one.
+    const derived = deriveFromTree(!loading && tree.length === 0 ? defaultNavTree(roleKey) : tree);
     const { viewMeta, navViews, allViews, platformServices } = derived;
     return {
       loading,
@@ -232,5 +234,5 @@ export function useNavigationFetch(tenantId: string | null, roleKey: string | nu
       platformServices,
       breadcrumbsFor: (view: View, orgName?: string) => breadcrumbsFor(view, viewMeta, orgName),
     };
-  }, [tree, loading]);
+  }, [tree, loading, roleKey]);
 }
