@@ -547,7 +547,26 @@ export interface Story {
   view: 'signals' | 'people' | 'departments' | 'deliberation';
 }
 
+export interface LibraryItem {
+  id: string;
+  title: string;
+  text: string;
+  tags: string[];
+  facts: { label: string; value: string }[];
+  lines: string[];
+  score: number | null;
+  max: number | null;
+}
+
+/** What one of the knowledge screens shows from the organization's own records. */
+export interface ScreenLibrary {
+  headline: string;
+  stats: { label: string; value: number }[];
+  sections: { key: string; title: string; help: string; total: number; items: LibraryItem[] }[];
+}
+
 export const organizationIntelligenceApi = {
+  getLibrary: (tenantId: string, screen: string): Promise<ScreenLibrary> => request(`${base(tenantId)}/library/${screen}`),
   getStories: (tenantId: string): Promise<{ stories: Story[] }> => request(`${base(tenantId)}/stories`),
 
   /**

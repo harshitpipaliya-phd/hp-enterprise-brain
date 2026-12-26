@@ -1,3 +1,4 @@
+import { Bell } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { notificationApi } from '../api/notification';
 import { useTheme } from '../hooks/useTheme';
@@ -52,8 +53,8 @@ export function NotificationBell({ tenantId }: { tenantId: string }) {
 
   return (
     <div style={{ position: 'relative' }}>
-      <button onClick={() => setOpen((o) => !o)} style={{ position: 'relative' }}>
-        🔔
+      <button type="button" className="u-icon-btn" aria-label="Notifications" title="Notifications" aria-expanded={open} onClick={() => setOpen((o) => !o)} style={{ position: 'relative' }}>
+        <Bell size={18} aria-hidden="true" />
         {unreadCount > 0 && (
           <span style={{ position: 'absolute', top: -4, right: -4, backgroundColor: 'var(--status-crit)', color: 'white', borderRadius: 10, fontSize: 10, padding: '1px 5px' }}>
             {unreadCount}
