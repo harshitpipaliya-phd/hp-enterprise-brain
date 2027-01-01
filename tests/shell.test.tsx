@@ -515,9 +515,11 @@ describe('breadcrumbs', () => {
 });
 
 describe('header entry points', () => {
-  it('offers no AI Assistant button while that screen is off the menu', () => {
-    renderShell({});
-    expect(screen.queryByRole('button', { name: 'Go to AI Assistant' })).toBeNull();
+  it('navigates to the existing AI Assistant screen rather than faking search', () => {
+    const onNavigate = vi.fn();
+    renderShell({ onNavigate });
+    fireEvent.click(screen.getByRole('button', { name: 'Go to AI Assistant' }));
+    expect(onNavigate).toHaveBeenCalledWith('aiassistant');
   });
 
   it('hides the search entry from a role that cannot reach the screen', () => {
