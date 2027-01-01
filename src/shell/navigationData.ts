@@ -129,7 +129,13 @@ export interface NavigationData {
   it is only left out of the sidebar and the command palette.
 */
 const OFF_MENU_SECTIONS = ['Automation', 'Platform Services'];
-const OFF_MENU_VIEWS = ['coverage', 'graphhealth', 'enrichmentreview', 'relationshipdiscovery', 'globalsearch', 'aiassistant'];
+// 'coverage' was already off-menu before 2026-12-26's ScreenLibraryFrame/default-nav-tree
+// commit (5df0b17). That same commit also added graphhealth/enrichmentreview/
+// relationshipdiscovery/globalsearch/aiassistant here — with no button or other screen
+// anywhere that still navigates to them, that silently removed Engines 4/5/6
+// (Enrichment Review, Relationship Discovery, Health Monitoring) and the AI Assistant/
+// Global Search screens from the sidebar and the command palette entirely. Restored.
+const OFF_MENU_VIEWS = ['coverage'];
 const RELABEL: Record<string, string> = { 'School Capabilities': 'Capabilities' };
 
 export function deriveFromTree(stored: NavigationItem[]): Pick<NavigationData, 'tree' | 'viewMeta' | 'navViews' | 'allViews' | 'platformServices'> {
