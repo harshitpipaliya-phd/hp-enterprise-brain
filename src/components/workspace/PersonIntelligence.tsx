@@ -455,7 +455,13 @@ type Tab = 'overview' | 'finance' | 'records' | 'intelligence' | 'timeline';
 /** Timeline chips. Client-side, over the events already fetched. */
 type TimelineFilter = 'all' | 'attendance' | 'checkin' | 'anomalies' | 'hr';
 
-export default function PersonIntelligence({
+type PersonProps = { tenantId: string; personId: string } & PersonProfileActions;
+
+export default function PersonIntelligence(props: PersonProps) {
+  return <PersonProfile key={JSON.stringify([props.tenantId, props.personId])} {...props} />;
+}
+
+function PersonProfile({
   tenantId,
   personId,
   onBack,
@@ -465,7 +471,7 @@ export default function PersonIntelligence({
   onViewSourceRecord,
   onExploreInGraph,
   onNavigate,
-}: { tenantId: string; personId: string } & PersonProfileActions) {
+}: PersonProps) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -491,6 +497,9 @@ export default function PersonIntelligence({
   const [timelineFilter, setTimelineFilter] = useState<TimelineFilter>('all');
 
   const load = useCallback(() => {
+    setRecordsPage(1);
+    setPagedRecords(null);
+    setMismatchOnly(false);
     setLoading(true);
     setError(null);
     personApi.getProfile(tenantId, personId)
@@ -577,16 +586,18 @@ export default function PersonIntelligence({
 
   const { person, organization, academic, contacts, finance, activity, intelligence, linkage, timeline } = profile;
 
-  /*
-    THE RECORDS ON SCREEN.
-
-    `pagedRecords` holds a later page once the reader asks for one; page 1 is
-    already in the intelligence payload, so opening the tab costs no second
-    request. The empty fallback keeps the table's shape when the intelligence
-    endpoint is unavailable, rather than leaving `records` undefined.
-  */
-  const records: PersonIntel['recordsPage'] =
-    pagedRecords ?? intel?.recordsPage ?? { page: 1, pageSize: 25, total: 0, items: [] };
+  // The profile includes recent rows even when the scoring endpoint fails.
+  const page = pagedRecords ?? intel?.recordsPage;
+  const usingProfile = !page?.total && activity.total > 0;
+  const records: PersonIntel['recordsPage'] = page?.total ? page : {
+    page: 1, pageSize: Math.max(1, activity.records.length), total: activity.total,
+    items: activity.records.map(r => ({
+      id: r.id, date: r.occurredAt, type: r.datasetLabel, recordKey: r.reference ?? '',
+      category: r.category, subCategory: r.subCategory, status: r.status,
+      amount: r.amount, currency: r.currency, matchedBy: r.linkedBy,
+      sourceFile: r.source.file, mismatch: false,
+    })),
+  };
 
   /*
     THE FILTER NARROWS WHAT IS SHOWN, NOT WHAT WAS COUNTED. The banner's count
@@ -594,7 +605,7 @@ export default function PersonIntelligence({
     The note under the table says which of the two the reader is looking at, so
     a page with no contradicted rows cannot read as "the mismatches are gone".
   */
-  const visibleRecords = mismatchOnly ? records.items.filter((r) => r.mismatch) : records.items;
+  const visibleRecords = mismatchOnly && !usingProfile ? records.items.filter((r) => r.mismatch) : records.items;
   const sourceFile = records.items.find((r) => r.sourceFile)?.sourceFile ?? null;
 
   /*
@@ -629,6 +640,7 @@ export default function PersonIntelligence({
   */
   const academicDatasets = (profile.datasets ?? []).filter((d) => ACADEMIC_DATASETS.has(d.dataset) && d.records > 0);
   const showsAcademicSection = academic !== null || academicDatasets.length > 0;
+  const noOrganizationRecords = profile.datasets?.length === 0 && records.total === 0;
 
   return (
     <div className="pp eb-fade-in">
@@ -861,7 +873,10 @@ export default function PersonIntelligence({
             </Panel>
 
             <Panel title="How records are attached">
-              {linkage.matched.length === 0 ? (
+              {noOrganizationRecords ? (
+                <Empty headline="No imported records are available for this organization."
+                  explain="Check the source files and import history in Ingestion." />
+              ) : linkage.matched.length === 0 ? (
                 <Empty
                   headline="No imported records reference this person."
                   explain={
@@ -1042,7 +1057,7 @@ export default function PersonIntelligence({
             </div>
           ) : null}
 
-          {intel && (
+          {intel && !usingProfile && (
             <MismatchBanner
               mismatches={intel.consistency.mismatches}
               filtered={mismatchOnly}
@@ -1051,8 +1066,11 @@ export default function PersonIntelligence({
           )}
 
           <Panel title="Imported records">
-            {intelLoading && !intel ? (
+            {intelLoading && !intel && !usingProfile ? (
               <PanelSkeleton rows={6} />
+            ) : noOrganizationRecords ? (
+              <Empty headline="No imported records are available for this organization."
+                explain="Check the source files and import history in Ingestion." />
             ) : records.total === 0 ? (
               <Empty
                 headline="No imported records reference this person."
@@ -1061,7 +1079,9 @@ export default function PersonIntelligence({
             ) : (
               <>
                 <p className="pp-note">
-                  {mismatchOnly
+                  {usingProfile
+                    ? `Showing ${records.items.length} of ${records.total.toLocaleString()} records from the profile. Refresh to retry the full list.`
+                    : mismatchOnly
                     ? `Showing the ${visibleRecords.length} row${visibleRecords.length === 1 ? '' : 's'} on this page whose date is contradicted by another dataset, of ${records.items.length} on the page.`
                     : `Showing ${records.items.length} of ${records.total.toLocaleString()} records attached to this person.`}
                 </p>
@@ -1094,14 +1114,14 @@ export default function PersonIntelligence({
                   </table>
                 </div>
 
-                {visibleRecords.length === 0 && (
+                {visibleRecords.length === 0 && mismatchOnly && !usingProfile && (
                   <p className="pp-note">
                     None of the rows on this page falls on a contradicted date. The mismatch days are spread
                     across the full set of {records.total.toLocaleString()} records.
                   </p>
                 )}
 
-                {records.total > records.pageSize && (
+                {!usingProfile && records.total > records.pageSize && (
                   <div className="pi-filters" style={{ marginTop: 12, marginBottom: 0 }}>
                     <button
                       type="button"
