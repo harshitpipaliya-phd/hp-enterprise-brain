@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
 import PersonIntelligence from '../src/components/workspace/PersonIntelligence';
 
 /**
@@ -197,6 +197,14 @@ describe('Person profile', () => {
   it('reads the person from the tenant and person it was given', async () => {
     await renderProfile(studentProfile());
     expect(getProfile).toHaveBeenCalledWith('1000000', '592');
+  });
+
+  it('keeps recent profile rows available during a scoring outage', async () => {
+    getIntelligence.mockRejectedValue(new Error('offline'));
+    await renderProfile(studentProfile());
+    fireEvent.click(screen.getByRole('tab', { name: /Records/ }));
+    expect(screen.getByText('INV-202606-00001')).toBeTruthy();
+    expect(screen.getByText(/Showing 1 of 12 records from the profile/)).toBeTruthy();
   });
 
   it('shows the person, their role, class section and organization', async () => {

@@ -33,15 +33,19 @@ function money(v: number | null | undefined): string {
  * nine subjects and three assessment types has several hundred result rows, and
  * a page of fifty is enough to look at.
  */
-export default function StudentDetail({ tenantId, studentId, onBack, onExploreInGraph }: Props) {
+export default function StudentDetail(props: Props) {
+  return <StudentProfile key={JSON.stringify([props.tenantId, props.studentId])} {...props} />;
+}
+
+function StudentProfile({ tenantId, studentId, onBack, onExploreInGraph }: Props) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [academic, setAcademic] = useState<Page<AcademicRecord> | null>(null);
   const [fees, setFees] = useState<Page<FeeRecord> | null>(null);
-  const [academicPage, setAcademicPage] = useState(1);
-  const [feePage, setFeePage] = useState(1);
+  const [academicPage, setAcademicPage] = useState<number | null>(1);
+  const [feePage, setFeePage] = useState<number | null>(1);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,28 +65,38 @@ export default function StudentDetail({ tenantId, studentId, onBack, onExploreIn
 
   // Page 1 already arrived with the profile, so only later pages are fetched.
   useEffect(() => {
-    if (academicPage === 1) return;
+    if (!detail || academicPage === null) return;
+    if (academicPage === 1) {
+      setAcademic(detail.academicRecords);
+      return;
+    }
     let cancelled = false;
     api.getAcademicRecords(tenantId, studentId, academicPage)
       .then((p) => { if (!cancelled) setAcademic(p); })
-      .catch(() => { /* the visible page stays; the profile alert covers failures */ });
+      .catch(() => { if (!cancelled) setAcademicPage(null); });
     return () => { cancelled = true; };
-  }, [tenantId, studentId, academicPage]);
+  }, [tenantId, studentId, academicPage, detail]);
 
   useEffect(() => {
-    if (feePage === 1) return;
+    if (!detail || feePage === null) return;
+    if (feePage === 1) {
+      setFees(detail.feeRecords);
+      return;
+    }
     let cancelled = false;
     api.getFeeRecords(tenantId, studentId, feePage)
       .then((p) => { if (!cancelled) setFees(p); })
-      .catch(() => { /* as above */ });
+      .catch(() => { if (!cancelled) setFeePage(null); });
     return () => { cancelled = true; };
-  }, [tenantId, studentId, feePage]);
+  }, [tenantId, studentId, feePage, detail]);
 
   if (loading) return <div className="student-detail"><div className="students-skeleton" style={{ height: 120 }} /></div>;
   if (error) return <div className="students-alert" role="alert">{error}</div>;
   if (!detail) return null;
 
   const s = detail.student;
+  const invoices = detail.feeRecords.dataset === 'school_fee';
+  const paid = invoices ? detail.feeRecords.totalPaid : s.totalPaid;
   const rel = detail.relationship;
   const initials = (s.studentName || '?').split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('');
 
@@ -128,8 +142,8 @@ export default function StudentDetail({ tenantId, studentId, onBack, onExploreIn
           </article>
           <article className="students-kpi">
             <span>Fees paid</span>
-            <strong>{money(s.totalPaid)}</strong>
-            <small>{s.feeRecords.toLocaleString()} receipt{s.feeRecords === 1 ? '' : 's'}</small>
+            <strong>{money(paid)}</strong>
+            <small>{s.feeRecords.toLocaleString()} {invoices ? 'fee record' : 'receipt'}{s.feeRecords === 1 ? '' : 's'}</small>
           </article>
         </div>
       </PageHeader>
@@ -156,11 +170,20 @@ export default function StudentDetail({ tenantId, studentId, onBack, onExploreIn
         </div>
       )}
 
+      {academic && fees && (academic.total < s.academicRecords || fees.total < s.feeRecords) && (
+        <div className="student-caution" role="alert">
+          <strong>Some records in the summary are unavailable</strong>
+          {academic.total < s.academicRecords && <span>Exam results available: {academic.total} of {s.academicRecords}</span>}
+          {fees.total < s.feeRecords && <span>Fee records available: {fees.total} of {s.feeRecords}</span>}
+        </div>
+      )}
+
       <section className="student-records">
         <header>
           <h3><BookOpen size={15} style={{ verticalAlign: '-2px', marginRight: 6 }} />Academic records</h3>
           <small>
             {academic ? academic.total.toLocaleString() : '—'} result rows
+            {detail.academicRecords.fromImport && ' · From the source file while import is running'}
             {s.subjectsCount > 0 && ` across ${s.subjectsCount} subjects`}
             {s.firstAcademicYear && ` · ${s.firstAcademicYear}–${s.lastAcademicYear}`}
           </small>
@@ -185,12 +208,13 @@ export default function StudentDetail({ tenantId, studentId, onBack, onExploreIn
                   </td>
                 </tr>
               ))}
-              {(academic?.data ?? []).length === 0 && (
+              {s.academicRecords === 0 && (academic?.data ?? []).length === 0 && (
                 <tr><td colSpan={7}><div className="students-empty">No exam result carries this student&apos;s enrollment number.</div></td></tr>
               )}
             </tbody>
           </table>
         </div>
+        {academicPage === null && <div role="alert">Could not load the requested results. Please try again.</div>}
         <Pager page={academic?.page ?? 1} total={academic?.total ?? 0} pageSize={academic?.pageSize ?? 50} onPage={setAcademicPage} />
       </section>
 
@@ -198,14 +222,13 @@ export default function StudentDetail({ tenantId, studentId, onBack, onExploreIn
         <header>
           <h3><IndianRupee size={15} style={{ verticalAlign: '-2px', marginRight: 6 }} />Fee records</h3>
           <small>
-            {fees ? fees.total.toLocaleString() : '—'} receipts · {money(s.totalPaid)} received
-            {' '}— the source has no billed or due amount, so nothing outstanding can be shown.
+            {fees ? fees.total.toLocaleString() : '—'} {invoices ? 'fee records' : 'receipts'} · {money(paid)} received
           </small>
         </header>
         <div className="students-table-wrap">
           <table className="students-table">
             <thead>
-              <tr><th>Receipt date</th><th>Receipt no</th><th>Month</th><th>Standard</th><th>Mode</th><th>Collected by</th><th>Amount</th></tr>
+              <tr><th>Payment date</th><th>{invoices ? 'Invoice / receipt' : 'Receipt no'}</th><th>Month</th><th>Standard</th><th>Mode</th><th>Collected by</th><th>Amount paid</th></tr>
             </thead>
             <tbody>
               {(fees?.data ?? []).map((r) => (
@@ -219,12 +242,13 @@ export default function StudentDetail({ tenantId, studentId, onBack, onExploreIn
                   <td>{money(r.amount)}</td>
                 </tr>
               ))}
-              {(fees?.data ?? []).length === 0 && (
+              {s.feeRecords === 0 && (fees?.data ?? []).length === 0 && (
                 <tr><td colSpan={7}><div className="students-empty">No fee receipt carries this student&apos;s GR number.</div></td></tr>
               )}
             </tbody>
           </table>
         </div>
+        {feePage === null && <div role="alert">Could not load the requested fee records. Please try again.</div>}
         <Pager page={fees?.page ?? 1} total={fees?.total ?? 0} pageSize={fees?.pageSize ?? 50} onPage={setFeePage} />
       </section>
     </div>

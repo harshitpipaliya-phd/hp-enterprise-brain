@@ -94,7 +94,7 @@ export interface FeeRecord {
 
 export interface StudentDetail {
   student: Student;
-  academicRecords: Page<AcademicRecord> & { dataset: string | null };
+  academicRecords: Page<AcademicRecord> & { dataset: string | null; fromImport?: boolean };
   feeRecords: Page<FeeRecord> & { dataset: string | null; totalPaid: number | null };
   relationship: {
     matched: boolean;
